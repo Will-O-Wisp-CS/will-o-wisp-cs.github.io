@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-25T23:28:04.089Z",
+  "updatedAt": "2026-11-28T22:01:33.470Z",
   "events": [
     {
       "date": "2026-11-03",
@@ -281,6 +281,15 @@
       "url": "https://www.dmp-ranking.com/event.asp?ShopID=3746&EventID=356&Seq=2"
     },
     {
+      "date": "2027-01-19",
+      "venue": "竜星の嵐新宿店",
+      "format": "オリジナル",
+      "entryType": "個人",
+      "capacity": 80,
+      "start": "17:40",
+      "url": "https://www.dmp-ranking.com/event.asp?ShopID=3843&EventID=356&Seq=1"
+    },
+    {
       "date": "2027-01-30",
       "venue": "フルコンプ本厚木店",
       "format": "オリジナル",
@@ -297,6 +306,15 @@
       "capacity": 80,
       "start": "10:30",
       "url": "https://www.dmp-ranking.com/event.asp?ShopID=342&EventID=356&Seq=2"
+    },
+    {
+      "date": "2027-01-31",
+      "venue": "晴れる屋3",
+      "format": "オリジナル",
+      "entryType": "個人",
+      "capacity": 104,
+      "start": "16:50",
+      "url": "https://www.dmp-ranking.com/event.asp?ShopID=3843&EventID=356&Seq=2"
     },
     {
       "date": "2027-01-31",
