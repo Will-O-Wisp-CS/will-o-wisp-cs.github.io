@@ -1,6 +1,6 @@
 """
 鬼火CS の月の開催スケジュール画像（1200×1500、X の縦長投稿用）を作る。
-使い方: python poster.py <export-csv で作った CSV> <出力先.png>
+使い方: python poster.py <month.ts で作った schedule.csv> <出力先.png>
 曜日の四角の色はサイトのマーカーと同じ（土＝青 / 日＝赤 / 祝日・平日＝黄。祝日優先）。祝日は src/schedule/calendar.ts で判定する。
 フォントは Windows 標準の Bahnschrift（数字）と Noto Sans JP（日本語）。
 """
