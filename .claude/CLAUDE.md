@@ -29,7 +29,7 @@ npm run apply   # 公認CSサポートの申請（Node 専用。普段は GitHub
 ## フォルダ構成
 
 ```
-.claude/     CLAUDE.md（このファイル）、launch.json（開発サーバー設定。git 管理外）、skills/cs-schedule-csv（月別大会一覧 CSV のスキル）、skills/cs-schedule-poster（月の開催スケジュール画像のスキル。month.ts・poster.py・key-visual.jpg 入り）
+.claude/     CLAUDE.md（このファイル）、launch.json（開発サーバー設定。git 管理外）、skills/cs-schedule-csv（月別大会一覧 CSV のスキル）、skills/cs-schedule-poster（月の開催スケジュール画像のスキル。month.ts・poster.py・key-visual.jpg 入り）、skills/cs-judges（ジャッジ担当表の表示・変更・画像のスキル。judges.ts 入り）
 .github/     GitHub Actions（Pages デプロイ）
 docs/superpowers/specs, plans   設計書と実装計画
 src/         Vite の root。HTML・ソース・テストはすべてここ
@@ -38,9 +38,9 @@ src/         Vite の root。HTML・ソース・テストはすべてここ
   finals/    進出人数計算: index.html / main.ts(DOM) / input.ts / tournament.ts / swiss.ts / finals.ts / format.ts
   points/    ポイント計算: index.html / main.ts(DOM) / input.ts / points.ts
   schedule/  大会スケジュール: index.html / main.ts(DOM) / parse.ts / schedule.ts / fetch.ts(Node専用の取得スクリプト) / archive.ts(大会の記録) / csv.ts + export-csv.ts(月別 CSV 出力)
-  tax/       帳簿: index.html / main.ts(ログイン・タブ) / view-*.ts(各画面) / ui.ts(画面部品) / app.ts(画面間の型) / ledger.ts(型・勘定科目) / journal.ts(入力→仕訳) / travel.ts(旅費交通費のテンプレ・往復) / busy.ts(保存中の表示) / queue.ts(保存の順番待ち) / reminder.ts(開催の取り込み・リマインド) / report.ts(決算) / judges.ts + view-judges.ts(ジャッジの割り当て) / search.ts / csv.ts / receipt.ts / format.ts / drive.ts(Google 連携) / store.ts(帳簿の読み書き) / config.ts(OAuth クライアント ID)
+  tax/       帳簿: index.html / main.ts(ログイン・タブ) / view-*.ts(各画面) / ui.ts(画面部品) / app.ts(画面間の型) / ledger.ts(型・勘定科目) / journal.ts(入力→仕訳) / travel.ts(旅費交通費のテンプレ・往復) / busy.ts(保存中の表示) / queue.ts(保存の順番待ち) / reminder.ts(開催の取り込み・リマインド) / report.ts(決算) / search.ts / csv.ts / receipt.ts / format.ts / drive.ts(Google 連携) / store.ts(帳簿の読み書き) / config.ts(OAuth クライアント ID)
   apply/     公認CSサポートの自動申請（画面なし・Node 専用）: apply.ts(Playwright の入口) / input.ts(Run workflow の入力) / fields.ts(会場のひな形→画面の値) / menu.ts(管理画面の読み取り) / plan.ts(枠の割り当て) / summary.ts(状態表) / venues.json(会場のひな形)
-  shared/    全ページ共通: dom.ts(el, card) / calendar.ts(祝日) / csv.ts(BOM 付き CSV) / menu.ts(ハンバーガーメニュー) / entryLink.ts / parse.ts(ParseResult) / events.ts(ScheduleEvent, 次の開催日) / events.json(大会スケジュールの取得結果) / events-archive.json(大会の記録。過去の月も含む) / style.css
+  shared/    全ページ共通: dom.ts(el, card) / calendar.ts(祝日) / csv.ts(BOM 付き CSV) / menu.ts(ハンバーガーメニュー) / entryLink.ts / parse.ts(ParseResult) / events.ts(ScheduleEvent, 次の開催日) / events.json(大会スケジュールの取得結果) / events-archive.json(大会の記録。過去の月も含む) / judges.json(ジャッジ担当表) / judges.ts(担当表の突き合わせ・担当回数・検査) / style.css
 ルート直下のファイル   package.json, package-lock.json, tsconfig.json, vite.config.ts, .gitignore のみ
 ```
 
@@ -96,8 +96,14 @@ src/         Vite の root。HTML・ソース・テストはすべてここ
 - ログイン・読み込み・帳簿の作成・保存の間は、画面の前面にスピナーと文言（「ログインしています…」「読み込んでいます…」「保存しています…」など。`busy.ts`）を出してほかの操作を止める。売上のついでの参加費の初期値の更新は裏で行い出さない。帳簿の保存に成功したらページ上部に戻って「保存しました」を出す
 - 開催の ID は大会詳細ページの URL。帳簿は `events-archive.json` と `events.json` を合わせて取り込む。どちらから消えた開催も帳簿には残す
 - 保存前にドライブ上の中身の `rev`（保存ごとに +1）を比べ、違えば保存しない（他の端末での更新）。ドライブのファイルの version は勝手に増えるので使わない
-- ジャッジタブは開催ごとの HJ・FJ を `judges.json`（帳簿とは別ファイル。`rev` の比較は同じ、バックアップなし）に保存する。表は今月以降の開催を月ごとに出し、受付開始は開始の20分前。プルダウンの候補は設定の `judgeNames`、会場名の色は設定の `venueColors`（選んでいない会場は `judges.ts` の初期値の色）。手入力した名前は候補に足さない（詳細は docs/superpowers/specs/2026-11-03-judge-assignments-design.md）
 - `backup/` に直前の版を残すのは、ページを開いて最初の保存とその後1時間ごと（年ごとに30件）。保存のたびに取ると遅いため。領収書は同時にアップロードし、フォルダはログイン後に先読みする
+
+### ジャッジ担当表（詳細は docs/superpowers/specs/2026-12-09-judge-schedule-design.md）
+- 担当の大本は `src/shared/judges.json` だけ（1行＝1開催: 開催日・会場・ジャッジの名前の並び）。帳簿にジャッジの画面はない。チャットでスキル `cs-judges` から見る・変える・画像にする
+- `venue` は `ScheduleEvent.venue`（「鬼火CS in ○○」の ○○）と同じ表記。大会一覧（`events-archive.json` と `events.json`）にない開催は入れない。`judges.test.ts` が実データを検査するので、合わないとデプロイが止まる
+- HJ・FJ は区別しない。並びがそのまま表示順。「たか」はジャッジとして入る日だけ書く
+- 担当を変えたら `check` を通して `main` に直接コミット・push（`chore: update judge assignments`）
+- リポジトリは公開。ジャッジの名前と担当日が誰でも読めることは主催者が了承済み（2026-12-09）
 
 ### 自動申請（詳細は docs/superpowers/specs/2026-11-17-dmp-apply-design.md）
 - `.github/workflows/apply.yml`（「大会を申請」、手動実行のみ）で、6枠（A①〜C②。3アカウント×月2回）に会場と日付を指定して「公認CSサポートYYYY年M月開催申請」を出す。全部「なし」で実行すると状態の一覧だけ
