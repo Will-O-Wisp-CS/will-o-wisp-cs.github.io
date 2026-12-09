@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { SLOT_KEYS } from './input';
 import venues from './venues.json';
 
-const yml = readFileSync(new URL('../../.github/workflows/apply.yml', import.meta.url), 'utf8');
+// Windows の git（core.autocrlf）では CRLF で取り出されるので、改行を LF にそろえてから読む
+const yml = readFileSync(new URL('../../.github/workflows/apply.yml', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 /** inputs: の直下にある入力名と、その入力の options（あれば）を取り出す */
 function inputs(): Map<string, string[] | null> {
