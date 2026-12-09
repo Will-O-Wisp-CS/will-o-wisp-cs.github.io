@@ -23,26 +23,38 @@ node .claude/skills/cs-judges/judges.ts show 2026-12
 
 ## 変える
 
-1. `show` で対象の開催の行を確かめる。**会場名は `show` の表記をそのまま使う**（dmp-ranking.com の「鬼火CS in ○○」の ○○）。
-2. `src/shared/judges.json` を編集する。
+いまのブランチに作業中の変更やコミットがあっても `main` に混ざらないよう、**`origin/main` から切った別の作業フォルダ（worktree）で直して push する。** いまのブランチで直接コミットしない。
+
+1. `show` で対象の開催の行を確かめる。**会場名は `show` の表記をそのまま使う**（dmp-ranking.com の「鬼火CS in ○○」の ○○。【ミニ】などの頭の文字も含めて同じに）。
+2. 最新の `main` の作業フォルダを作る（`<一時フォルダ>` はスクラッチ用のフォルダ、なければ OS の一時フォルダ）。
+   ```bash
+   git fetch origin main
+   git worktree add --detach <一時フォルダ>/judges-main origin/main
+   ```
+3. その作業フォルダの `src/shared/judges.json` を編集する。
    - 担当を足す・変える・消す: その開催の行の `judges` を直す。全員消すなら行ごと消す（「未定」になる）
    - まだ行のない開催: 開催日・会場の順になる位置に行を足す
    - 大会一覧にない開催（dmp-ranking にまだ登録されていない）は足さない。登録されれば毎日 0:00 の自動取得で入るので、その後にやると伝える
    - 「たか」はジャッジとして入る日だけ書く
-3. 検査とテストを通す。
+4. 作業フォルダで検査する。問題が出たら直してからやり直す。
    ```bash
+   cd <一時フォルダ>/judges-main
    node .claude/skills/cs-judges/judges.ts check
-   npx vitest run src/shared/judges.test.ts
    ```
-   問題が出たら直してからやり直す。
-4. `main` にコミットして push する（スマホと PC で中身をそろえるため。push で公開サイトのデプロイも走る）。
+5. コミットして `main` に push する（スマホと PC で中身をそろえるため。push で公開サイトのデプロイも走る）。
    ```bash
    git add src/shared/judges.json
    git commit -m "chore: update judge assignments"
    git push origin HEAD:main
    ```
-   push が弾かれたら `git pull --rebase origin main` してからもう一度 push する。作業ブランチが `main` でないときも push 先は `main`。
-5. 変えた月を `show` で見せて終わる。
+   push が弾かれたら（その間に自動取得のコミットが入ったなど）`git pull --rebase origin main` してからもう一度 push する。この作業フォルダには担当表のコミットしかないので、ほかの変更は混ざらない。
+6. 元のフォルダに戻って作業フォルダを消し、変えた月を `show` で見せて終わる（元のフォルダの `judges.json` が古いときは作業フォルダで `show` してから消す）。
+   ```bash
+   cd -
+   git worktree remove <一時フォルダ>/judges-main
+   ```
+
+dmp-ranking 側で会場名や日付が変わると、担当が大会一覧と合わなくなる。そのときは `show` の最後に「担当表の問題」が出る（公開サイトのデプロイは止まらず、GitHub Actions に警告が出るだけ）。見つけたら主催者に伝え、上の手順で `judges.json` の会場名・日付を大会一覧に合わせる。
 
 ## 画像にする
 

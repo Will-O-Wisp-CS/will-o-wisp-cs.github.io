@@ -100,9 +100,9 @@ src/         Vite の root。HTML・ソース・テストはすべてここ
 
 ### ジャッジ担当表（詳細は docs/superpowers/specs/2026-12-09-judge-schedule-design.md）
 - 担当の大本は `src/shared/judges.json` だけ（1行＝1開催: 開催日・会場・ジャッジの名前の並び）。帳簿にジャッジの画面はない。チャットでスキル `cs-judges` から見る・変える・画像にする
-- `venue` は `ScheduleEvent.venue`（「鬼火CS in ○○」の ○○）と同じ表記。大会一覧（`events-archive.json` と `events.json`）にない開催は入れない。`judges.test.ts` が実データを検査するので、合わないとデプロイが止まる
+- `venue` は `ScheduleEvent.venue`（「鬼火CS in ○○」の ○○）と同じ表記。大会一覧（`events-archive.json` と `events.json`）にない開催は入れない。デプロイのたびに `cs-judges` の `check` で突き合わせ、合わなければ警告だけ出す（dmp-ranking 側の変更で公開が止まらないよう、テストには入れない）
 - HJ・FJ は区別しない。並びがそのまま表示順。「たか」はジャッジとして入る日だけ書く
-- 担当を変えたら `check` を通して `main` に直接コミット・push（`chore: update judge assignments`）
+- 担当を変えたら `origin/main` から切った worktree で直し、`check` を通して `main` に直接コミット・push（`chore: update judge assignments`）。作業中のブランチの変更を `main` に混ぜない
 - リポジトリは公開。ジャッジの名前と担当日が誰でも読めることは主催者が了承済み（2026-12-09）
 
 ### 自動申請（詳細は docs/superpowers/specs/2026-11-17-dmp-apply-design.md）

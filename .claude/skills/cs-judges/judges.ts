@@ -68,6 +68,10 @@ async function show(m: Month): Promise<void> {
   ];
   const undecided = rows.filter((r) => r.judges.length === 0).length;
   if (undecided > 0) lines.push('', `未定: ${undecided}件`);
+  // dmp-ranking 側で会場名・日付が変わると担当が表から消えるので、その月の問題も出す
+  const { events, file } = await loadAll();
+  const problems = checkAssignments(file, events).filter((p) => p.startsWith(`${m.key}-`));
+  if (problems.length > 0) lines.push('', '### 担当表の問題（judges.json を直す）', ...problems.map((p) => `- ${p}`));
   console.log(lines.join('\n'));
 }
 

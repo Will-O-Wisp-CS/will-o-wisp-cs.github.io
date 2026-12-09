@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import archive from './events-archive.json';
-import current from './events.json';
-import { mergeEventLists, type ScheduleEvent } from './events.ts';
-import file from './judges.json';
+import type { ScheduleEvent } from './events.ts';
 import { checkAssignments, judgeCounts, monthRows, shortVenue, type JudgeFile } from './judges.ts';
 
 function ev(date: string, venue: string, start = '10:30'): ScheduleEvent {
@@ -101,10 +98,5 @@ describe('checkAssignments', () => {
     const problems = checkAssignments({ assignments: [ok('2026-12-13', '竜星の嵐新宿店')] }, [shinjuku, night]);
     expect(problems).toHaveLength(1);
     expect(problems[0]).toContain('2026-12-13 竜星の嵐新宿店');
-  });
-
-  it('リポジトリの judges.json は大会一覧と合っている', () => {
-    const events = mergeEventLists(archive.events as ScheduleEvent[], current.events as ScheduleEvent[]);
-    expect(checkAssignments(file as JudgeFile, events)).toEqual([]);
   });
 });
