@@ -1,0 +1,76 @@
+/**
+ * Discord のフォーラムに立てる投稿の判定と文面（純粋関数）。
+ * 判定は JST の今日を基準にする。投稿済みかどうかは最初のメッセージの大会詳細ページの URL で見る。
+ */
+import { formatEventDate, type ScheduleEvent } from '../shared/events.ts';
+
+/** フォーラムの投稿1つ。url は最初のメッセージから取り出した大会詳細ページの URL（ボット以外の投稿などは null） */
+export type ForumPost = { id: string; archived: boolean; url: string | null };
+
+const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** 受付は開始の20分前から */
+const RECEPTION_BEFORE_START_MIN = 20;
+
+/** JST の日付 'YYYY-MM-DD' */
+function jstDate(time: number): string {
+  return new Date(time + JST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+/** 'YYYY-MM' の翌月 */
+function nextMonth(month: string): string {
+  const [y, m] = month.split('-').map(Number);
+  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
+}
+
+const byDateAndStart = (a: ScheduleEvent, b: ScheduleEvent) => (a.date + a.start).localeCompare(b.date + b.start);
+
+/** 投稿の対象。開催日が今日以降の今月の大会。今日が今月の最終日なら翌月の大会も */
+export function targetEvents(events: ScheduleEvent[], now: Date): ScheduleEvent[] {
+  const today = jstDate(now.getTime());
+  const month = today.slice(0, 7);
+  const isLastDay = jstDate(now.getTime() + DAY_MS).slice(0, 7) !== month;
+  const months = isLastDay ? [month, nextMonth(month)] : [month];
+  return events.filter((e) => e.date >= today && months.includes(e.date.slice(0, 7))).sort(byDateAndStart);
+}
+
+/** 対象の大会のうち、まだ投稿のないもの */
+export function postsToCreate(events: ScheduleEvent[], posts: ForumPost[], now: Date): ScheduleEvent[] {
+  const posted = new Set(posts.map((p) => p.url).filter((u): u is string => u !== null));
+  return targetEvents(events, now).filter((e) => !posted.has(e.url));
+}
+
+/** しまわれた投稿のうち、開催日が今日以降の大会の投稿の id */
+export function postsToReopen(events: ScheduleEvent[], posts: ForumPost[], now: Date): string[] {
+  const today = jstDate(now.getTime());
+  const upcoming = new Set(events.filter((e) => e.date >= today).map((e) => e.url));
+  return posts.filter((p) => p.archived && p.url !== null && upcoming.has(p.url)).map((p) => p.id);
+}
+
+/** '13:00' の n 分前（0:00 をまたいだら前日の時刻） */
+function minutesBefore(time: string, minutes: number): string {
+  const [h, m] = time.split(':').map(Number);
+  const total = (((h * 60 + m - minutes) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
+/** 投稿のタイトル '12/20(日) 13:00 鬼火CS in 梅田' */
+export function postTitle(e: ScheduleEvent): string {
+  return `${formatEventDate(e.date)} ${e.start} 鬼火CS in ${e.venue}`;
+}
+
+/** 投稿の最初のメッセージ（大会の情報） */
+export function starterMessage(e: ScheduleEvent): string {
+  return [
+    `📅 ${formatEventDate(e.date)} 鬼火CS in ${e.venue}`,
+    `受付 ${minutesBefore(e.start, RECEPTION_BEFORE_START_MIN)}〜${e.start} / 開始 ${e.start}`,
+    `定員 ${e.capacity}人`,
+    `大会詳細: ${e.url}`,
+    '終わった項目に ✅ のスタンプを押してください',
+  ].join('\n');
+}
+
+/** 本文中の大会詳細ページの URL（最初の1つ） */
+export function eventUrlIn(text: string): string | null {
+  return text.match(/https:\/\/www\.dmp-ranking\.com\/event\.asp\?\S+/)?.[0] ?? null;
+}
