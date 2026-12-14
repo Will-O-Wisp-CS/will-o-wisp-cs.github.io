@@ -10,7 +10,8 @@
     "test": "vitest run",
     "fetch-schedule": "node src/schedule/fetch.ts",
     "export-csv": "node src/schedule/export-csv.ts",
-    "apply": "node src/apply/apply.ts"
+    "apply": "node src/apply/apply.ts",
+    "discord": "node src/discord/post.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.4",

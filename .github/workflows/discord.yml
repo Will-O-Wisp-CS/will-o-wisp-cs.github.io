@@ -1,0 +1,39 @@
+# 毎日 0:30 JST に、承認済みの大会ごとに Discord のフォーラムへ投稿を立ててチェックリストを送る（月末は翌月分も）。
+# 開催前にしまわれた（アーカイブされた）投稿は開き直す。
+# 投稿済みかどうかは投稿の最初のメッセージにある大会詳細ページの URL で判定するので、
+# 最初のメッセージを消したり書き換えたりすると、同じ大会の投稿がもう一度立つ。
+# 設定: Secrets の DISCORD_BOT_TOKEN、Variables の DISCORD_GUILD_ID・DISCORD_FORUM_ID
+name: Discord に大会の投稿
+
+on:
+  schedule:
+    - cron: '30 15 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 確認だけ（投稿しない）
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: discord
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run discord
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_GUILD_ID: ${{ vars.DISCORD_GUILD_ID }}
+          DISCORD_FORUM_ID: ${{ vars.DISCORD_FORUM_ID }}
+          # 定時実行には入力がなく空になるので、本当に投稿する
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
