@@ -12,6 +12,17 @@ import { run } from './run.ts';
 
 const REQUIRED_ENV = ['DISCORD_BOT_TOKEN', 'DISCORD_GUILD_ID', 'DISCORD_FORUM_ID'] as const;
 
+/** 手動実行の「この日の分だけ」。'12/19'・'2026-12-19'・全角も受け付ける。空欄なら undefined */
+function onlyDate(input: string | undefined): string | undefined {
+  const text = (input ?? '').normalize('NFKC').trim();
+  if (!text) return undefined;
+  const full = text.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+  const short = text.match(/^(\d{1,2})[-/](\d{1,2})$/);
+  if (!full && !short) throw new Error(`この日の分だけ: 「${text}」は日付として読めません（例: 12/19）`);
+  const [y, m, d] = full ? [Number(full[1]), Number(full[2]), Number(full[3])] : [new Date(Date.now() + 9 * 3600_000).getUTCFullYear(), Number(short![1]), Number(short![2])];
+  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
 async function main(): Promise<void> {
   const missing = REQUIRED_ENV.filter((name) => !process.env[name]);
   if (missing.length > 0) {
@@ -30,6 +41,7 @@ async function main(): Promise<void> {
       dryRun,
       now: new Date(),
       log: (line) => console.log(line),
+      onlyDate: onlyDate(process.env.INPUT_ONLY_DATE),
     },
     events,
     messages,

@@ -9,17 +9,25 @@ import { postsToCreate, postsToReopen, postTitle, starterMessage } from './plan.
 
 export type PostingClient = Pick<Discord, 'identify' | 'listPosts' | 'createPost' | 'send' | 'reopen'>;
 
-export type RunOptions = { guildId: string; forumId: string; dryRun: boolean; now: Date; log: (line: string) => void };
+export type RunOptions = {
+  guildId: string;
+  forumId: string;
+  dryRun: boolean;
+  now: Date;
+  log: (line: string) => void;
+  /** 'YYYY-MM-DD' を入れると、その開催日の大会だけを立てる（試し用。開き直しはしない） */
+  onlyDate?: string;
+};
 
 export type RunResult = { created: number; reopened: number; errors: string[] };
 
 export async function run(client: PostingClient, options: RunOptions, events: ScheduleEvent[], messages: string[]): Promise<RunResult> {
-  const { guildId, forumId, dryRun, now, log } = options;
+  const { guildId, forumId, dryRun, now, log, onlyDate } = options;
   const label = dryRun ? '[確認だけ] ' : '';
   if (!dryRun) await client.identify();
   const posts = await client.listPosts(guildId, forumId);
-  const toCreate = postsToCreate(events, posts, now);
-  const toReopen = postsToReopen(events, posts, now);
+  const toCreate = postsToCreate(events, posts, now).filter((e) => !onlyDate || e.date === onlyDate);
+  const toReopen = onlyDate ? [] : postsToReopen(events, posts, now);
 
   for (const event of toCreate) {
     const title = postTitle(event);

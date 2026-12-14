@@ -14,6 +14,10 @@ on:
         description: 確認だけ（投稿しない）
         type: boolean
         default: true
+      only_date:
+        description: この日の分だけ（試し用。例 12/19。空欄なら対象の大会すべて）
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -37,3 +41,4 @@ jobs:
           DISCORD_FORUM_ID: ${{ vars.DISCORD_FORUM_ID }}
           # 定時実行には入力がなく空になるので、本当に投稿する
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          INPUT_ONLY_DATE: ${{ inputs.only_date }}

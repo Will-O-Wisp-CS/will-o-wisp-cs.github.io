@@ -40,6 +40,19 @@ describe('run', () => {
     expect(result.errors).toHaveLength(1);
   });
 
+  it('onlyDate を指定すると、その開催日の大会だけ立てる（開き直しはしない）', async () => {
+    const { client, log } = fakeClient([{ id: 'old', archived: true, url: 'U1' }]);
+    const result = await run(
+      client,
+      { forumId: 'f', guildId: 'g', dryRun: false, now, log: () => {}, onlyDate: '2026-12-21' },
+      [ev('2026-12-20', 'U1'), ev('2026-12-21', 'U2'), ev('2026-12-22', 'U3')],
+      ['⬜ ツイート'],
+    );
+    expect(log.filter((l) => l.startsWith('create'))).toEqual(['create 12/21(月) 13:00 鬼火CS in 梅田']);
+    expect(log.some((l) => l.startsWith('reopen'))).toBe(false);
+    expect(result).toEqual({ created: 1, reopened: 0, errors: [] });
+  });
+
   it('確認だけなら Gateway にもつながず、何も立てない・開き直さない', async () => {
     const { client, log } = fakeClient([{ id: 'old', archived: true, url: 'U1' }]);
     const result = await run(client, { forumId: 'f', guildId: 'g', dryRun: true, now, log: () => {} }, [ev('2026-12-20', 'U1'), ev('2026-12-21', 'U2')], ['⬜ ツイート']);
