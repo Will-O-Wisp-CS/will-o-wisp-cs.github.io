@@ -1,0 +1,56 @@
+/**
+ * 1回分の実行: 投稿済みを調べ、足りない投稿を立ててチェックリストを送り、そのあとしまわれた投稿を開き直す。
+ * 投稿を先にするのは、開き直しの失敗（ロックされた投稿など）で新しい投稿まで止まらないようにするため。
+ * 開き直しの失敗は集めて返し、投稿の途中の失敗はその場で投げる（欠けた投稿は人が消してから実行し直す）。
+ */
+import type { ScheduleEvent } from '../shared/events.ts';
+import type { Discord } from './discord.ts';
+import { postsToCreate, postsToReopen, postTitle, starterMessage } from './plan.ts';
+
+export type PostingClient = Pick<Discord, 'identify' | 'listPosts' | 'createPost' | 'send' | 'reopen'>;
+
+export type RunOptions = { guildId: string; forumId: string; dryRun: boolean; now: Date; log: (line: string) => void };
+
+export type RunResult = { created: number; reopened: number; errors: string[] };
+
+export async function run(client: PostingClient, options: RunOptions, events: ScheduleEvent[], messages: string[]): Promise<RunResult> {
+  const { guildId, forumId, dryRun, now, log } = options;
+  const label = dryRun ? '[確認だけ] ' : '';
+  if (!dryRun) await client.identify();
+  const posts = await client.listPosts(guildId, forumId);
+  const toCreate = postsToCreate(events, posts, now);
+  const toReopen = postsToReopen(events, posts, now);
+
+  for (const event of toCreate) {
+    const title = postTitle(event);
+    log(`${label}投稿を立てる: ${title}`);
+    if (dryRun) {
+      for (const message of messages) log(`  ${message}`);
+      continue;
+    }
+    try {
+      const threadId = await client.createPost(forumId, title, starterMessage(event));
+      for (const message of messages) await client.send(threadId, message);
+    } catch (e) {
+      log(`「${title}」の途中で止まりました。欠けた投稿を消してから、もう一度実行してください。`);
+      throw e;
+    }
+  }
+
+  const errors: string[] = [];
+  let reopened = 0;
+  for (const id of toReopen) {
+    log(`${label}開き直す: ${id}`);
+    if (dryRun) {
+      reopened++;
+      continue;
+    }
+    try {
+      await client.reopen(id);
+      reopened++;
+    } catch (e) {
+      errors.push(`開き直せませんでした（${id}）: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+  return { created: toCreate.length, reopened, errors };
+}

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Discord } from './discord';
 
 type Call = { method: string; url: string; body: unknown };
@@ -81,6 +81,24 @@ describe('Discord', () => {
     await discord.reopen('t9');
     expect(calls[0]).toMatchObject({ method: 'PATCH', url: 'https://discord.com/api/v10/channels/t9' });
     expect(calls[0].body).toEqual({ archived: false, auto_archive_duration: 10080 });
+  });
+
+  it('Gateway がトークン違い（4004）で切ったら、15秒待たずにトークンの警告を出して終わる', async () => {
+    const warnings: string[] = [];
+    const warn = vi.spyOn(console, 'warn').mockImplementation((m: string) => void warnings.push(m));
+    const listeners = new Map<string, (event: { data?: unknown; code?: number }) => void>();
+    const socket = {
+      send: () => listeners.get('close')?.({ code: 4004 }),
+      close: () => {},
+      addEventListener: (type: string, fn: (event: { data?: unknown; code?: number }) => void) => void listeners.set(type, fn),
+    };
+    const discord = new Discord('SECRET-TOKEN', { webSocket: () => socket });
+    const done = discord.identify();
+    listeners.get('message')?.({ data: JSON.stringify({ op: 10 }) });
+    await done;
+    warn.mockRestore();
+    expect(warnings.join()).toContain('トークン');
+    expect(warnings.join()).not.toContain('SECRET-TOKEN');
   });
 
   it('エラーの文言にトークンを含めない', async () => {

@@ -17,8 +17,16 @@ const GATEWAY_TIMEOUT_MS = 15_000;
 
 type Thread = { id: string; parent_id?: string; thread_metadata?: { archive_timestamp?: string } };
 
+/** Gateway の接続に使う部分だけの WebSocket（テストで差し替える） */
+export type GatewaySocket = {
+  send(data: string): void;
+  close(): void;
+  addEventListener(type: 'message' | 'error' | 'close', listener: (event: { data?: unknown; code?: number }) => void): void;
+};
+
 export type DiscordOptions = {
   fetch?: typeof fetch;
+  webSocket?: (url: string) => GatewaySocket;
   sleep?: (ms: number) => Promise<void>;
   now?: () => Date;
 };
@@ -28,12 +36,14 @@ export class Discord {
   private readonly fetch: typeof fetch;
   private readonly sleep: (ms: number) => Promise<void>;
   private readonly now: () => Date;
+  private readonly webSocket: (url: string) => GatewaySocket;
 
   constructor(token: string, options: DiscordOptions = {}) {
     this.token = token;
     this.fetch = options.fetch ?? globalThis.fetch;
     this.sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
     this.now = options.now ?? (() => new Date());
+    this.webSocket = options.webSocket ?? ((url) => new WebSocket(url) as unknown as GatewaySocket);
   }
 
   /** 要求を送る。404 で allowNotFound なら null */
@@ -59,8 +69,11 @@ export class Discord {
   /** Gateway（常時つながる窓口）に一度つないで識別し、すぐ切る。ボットは一度でも接続していないとメッセージを送れないため */
   async identify(): Promise<void> {
     await new Promise<void>((resolve) => {
-      const socket = new WebSocket(GATEWAY);
+      const socket = this.webSocket(GATEWAY);
+      let finished = false;
       const finish = (warning?: string) => {
+        if (finished) return;
+        finished = true;
         clearTimeout(timer);
         if (warning) console.warn(`Gateway: ${warning}（投稿はそのまま続けます）`);
         socket.close();
@@ -81,6 +94,10 @@ export class Discord {
         }
       });
       socket.addEventListener('error', () => finish('接続でエラーが起きました'));
+      // 4004 はトークン違い。READY の前に切られたら待たずに終える
+      socket.addEventListener('close', (event) =>
+        finish(event.code === 4004 ? 'トークンが違います（DISCORD_BOT_TOKEN を確認してください）' : `接続が切られました（${event.code}）`),
+      );
     });
   }
 
