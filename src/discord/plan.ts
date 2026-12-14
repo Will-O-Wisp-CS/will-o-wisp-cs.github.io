@@ -11,6 +11,8 @@ const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** 受付は開始の20分前から */
 const RECEPTION_BEFORE_START_MIN = 20;
+/** 集合は受付開始の10分前 */
+const GATHER_BEFORE_RECEPTION_MIN = 10;
 
 /** JST の日付 'YYYY-MM-DD' */
 function jstDate(time: number): string {
@@ -54,16 +56,19 @@ function minutesBefore(time: string, minutes: number): string {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
 
-/** 投稿のタイトル '12/20(日) 13:00 鬼火CS in 梅田' */
+const receptionTime = (e: ScheduleEvent) => minutesBefore(e.start, RECEPTION_BEFORE_START_MIN);
+const gatherTime = (e: ScheduleEvent) => minutesBefore(receptionTime(e), GATHER_BEFORE_RECEPTION_MIN);
+
+/** 投稿のタイトル '12/20(日) 集合 12:30 梅田'（全部鬼火CSなので大会名は付けない） */
 export function postTitle(e: ScheduleEvent): string {
-  return `${formatEventDate(e.date)} ${e.start} 鬼火CS in ${e.venue}`;
+  return `${formatEventDate(e.date)} 集合 ${gatherTime(e)} ${e.venue}`;
 }
 
 /** 投稿の最初のメッセージ（大会の情報） */
 export function starterMessage(e: ScheduleEvent): string {
   return [
-    `📅 ${formatEventDate(e.date)} 鬼火CS in ${e.venue}`,
-    `受付 ${minutesBefore(e.start, RECEPTION_BEFORE_START_MIN)}〜${e.start} / 開始 ${e.start}`,
+    `📅 ${formatEventDate(e.date)} ${e.venue}`,
+    `集合 ${gatherTime(e)} / 受付 ${receptionTime(e)}〜${e.start} / 開始 ${e.start}`,
     `定員 ${e.capacity}人`,
     `大会詳細: ${e.url}`,
     '終わった項目に ✅ のスタンプを押してください',

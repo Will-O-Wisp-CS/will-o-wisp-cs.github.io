@@ -66,11 +66,11 @@ describe('postsToReopen', () => {
 describe('文面', () => {
   it('タイトルと最初のメッセージ', () => {
     const e = ev('2026-12-20', '13:00', '梅田', 'https://www.dmp-ranking.com/event.asp?ShopID=1&EventID=2&Seq=1');
-    expect(postTitle(e)).toBe('12/20(日) 13:00 鬼火CS in 梅田');
+    expect(postTitle(e)).toBe('12/20(日) 集合 12:30 梅田');
     expect(starterMessage(e)).toBe(
       [
-        '📅 12/20(日) 鬼火CS in 梅田',
-        '受付 12:40〜13:00 / 開始 13:00',
+        '📅 12/20(日) 梅田',
+        '集合 12:30 / 受付 12:40〜13:00 / 開始 13:00',
         '定員 64人',
         '大会詳細: https://www.dmp-ranking.com/event.asp?ShopID=1&EventID=2&Seq=1',
         '終わった項目に ✅ のスタンプを押してください',
@@ -80,7 +80,7 @@ describe('文面', () => {
   });
 
   it('受付が 0:00 をまたぐ開始時刻でも壊れない', () => {
-    expect(starterMessage(ev('2026-12-20', '00:10', 'X', 'U'))).toContain('受付 23:50〜00:10');
+    expect(starterMessage(ev('2026-12-20', '00:10', 'X', 'U'))).toContain('集合 23:40 / 受付 23:50〜00:10');
   });
 
   it('URL のない本文は null', () => {

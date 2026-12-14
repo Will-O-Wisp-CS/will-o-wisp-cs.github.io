@@ -34,7 +34,7 @@ describe('run', () => {
   it('開き直しに失敗しても投稿は立て、最後に失敗を返す', async () => {
     const { client, log } = fakeClient([{ id: 'old', archived: true, url: 'U1' }], true);
     const result = await run(client, { forumId: 'f', guildId: 'g', dryRun: false, now, log: () => {} }, [ev('2026-12-20', 'U1'), ev('2026-12-21', 'U2')], ['⬜ ツイート']);
-    expect(log).toContain('create 12/21(月) 13:00 鬼火CS in 梅田');
+    expect(log).toContain('create 12/21(月) 集合 12:30 梅田');
     expect(log).toContain('send ⬜ ツイート');
     expect(result.created).toBe(1);
     expect(result.errors).toHaveLength(1);
@@ -48,7 +48,7 @@ describe('run', () => {
       [ev('2026-12-20', 'U1'), ev('2026-12-21', 'U2'), ev('2026-12-22', 'U3')],
       ['⬜ ツイート'],
     );
-    expect(log.filter((l) => l.startsWith('create'))).toEqual(['create 12/21(月) 13:00 鬼火CS in 梅田']);
+    expect(log.filter((l) => l.startsWith('create'))).toEqual(['create 12/21(月) 集合 12:30 梅田']);
     expect(log.some((l) => l.startsWith('reopen'))).toBe(false);
     expect(result).toEqual({ created: 1, reopened: 0, errors: [] });
   });
