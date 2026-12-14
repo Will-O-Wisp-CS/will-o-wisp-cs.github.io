@@ -30,12 +30,12 @@ npm run discord # Discord のフォーラムに大会ごとの投稿とチェッ
 ## フォルダ構成
 
 ```
-.claude/     CLAUDE.md（このファイル）、launch.json（開発サーバー設定。git 管理外）、skills/cs-schedule-csv（月別大会一覧 CSV のスキル）
+.claude/     CLAUDE.md（このファイル）、launch.json（開発サーバー設定。git 管理外）、skills/cs-schedule-csv（月別大会一覧 CSV のスキル）、skills/cs-schedule-poster（月の開催スケジュール画像のスキル。month.ts・poster.py・key-visual.jpg 入り）
 .github/     GitHub Actions（Pages デプロイ）
 docs/superpowers/specs, plans   設計書と実装計画
 src/         Vite の root。HTML・ソース・テストはすべてここ
   index.html メインページ。各ページの HTML は機能フォルダの index.html（すべて vite.config.ts の rolldownOptions.input に登録）
-  home/      メインページ: main.ts(メニュー・参加表明リンク・マッチングサイトに割り当てる大会) / icon.jpg(公式Xのアイコン)
+  home/      メインページ: main.ts(メニュー・参加表明リンク) / icon.jpg(公式Xのアイコン)
   finals/    進出人数計算: index.html / main.ts(DOM) / input.ts / tournament.ts / swiss.ts / finals.ts / format.ts
   points/    ポイント計算: index.html / main.ts(DOM) / input.ts / points.ts
   schedule/  大会スケジュール: index.html / main.ts(DOM) / parse.ts / schedule.ts / fetch.ts(Node専用の取得スクリプト) / archive.ts(大会の記録) / csv.ts + export-csv.ts(月別 CSV 出力)
@@ -53,7 +53,7 @@ src/         Vite の root。HTML・ソース・テストはすべてここ
 - ページを追加するときは `src/<名前>/index.html` を作り、`vite.config.ts` の input、`src/shared/menu.ts` の `SITE_PAGES`、メインページ（`src/index.html`）のカードに追加する。公開URLは `/<名前>/`
 - ページ間の移動は上部の帯の右端のハンバーガーメニュー（`mountSiteMenu(ページID)` を各 `main.ts` で呼ぶ）
 - `base` は `/`。ページ間のリンクは `/finals/` のような絶対パスで書く。各ページの見出し上の「← 鬼火CS トップ」でメインに戻る
-- メインページのマッチングサイトのカードは https://sugatool.nojigikucs.com/orgs/will_o_wisp_cs へのリンク1枚。説明には JST の今日以降で一番近い開催日と、その日の開催地（大会詳細ページへのリンク）を開始時刻順に「 / 」区切りで出す
+- メインページのマッチングサイトのカードは https://sugatool.nojigikucs.com/orgs/will_o_wisp_cs へのリンク1枚。説明はその URL だけで、開催日・開催地は出さない
 - メインページは見出し・公式Xのプロフィールの下にマッチングサイト、その下に「その他」として各ページへのカードを並べる
 - メインページの見出し下は公式Xのプロフィール（`src/home/icon.jpg` のアイコン、@will_o_wisp_cs へのリンク、フォローボタン）。X の埋め込みタイムラインはログインしていない閲覧者に表示されないため使わない
 
@@ -106,7 +106,7 @@ src/         Vite の root。HTML・ソース・テストはすべてここ
 - 枠ごとに受付開始を入れると、元の受付との差だけ開始時刻・参加表明締切・タイムスケジュールの文面の時刻をずらす（`fields.ts` の `shiftVenue`）。空欄なら会場のひな形の時刻。日をまたぐなら止める
 - 「確認だけ」（既定）は入力まで。〔更新保存〕だけでは申請にならず、〔上記内容で申請する〕まで押して初めて申請になる
 - ログイン情報・担当者メールアドレスは Secrets（`DMP_A_ID` / `DMP_A_PASSWORD` 〜 C、`DMP_CONTACT_MAIL`）。ログ・状態表・リポジトリに出さない。スクリーンショットはメール欄を隠し、artifact は1日で消す
-- 参加表明・デッキ提出の開始＝開催日14日前 20:00、参加表明締切＝受付開始の10分前、デッキ提出締切＝開催日 23:59。ジャッジは毎回 06012
+- 参加表明・デッキ提出の開始＝開催日14日前 20:00、参加表明締切＝受付開始の20分前、デッキ提出締切＝開催日 23:59。ジャッジは毎回 06012
 - 会場を足すときは `venues.json` と `apply.yml` の6つの会場の選択肢をそろえる（ずれるとテストが落ちる）
 - アカウントの空き枠が足りない・保存のみ（未申請）の開催がある月は、勝手に選ばずそのアカウントの指定をすべて飛ばす
 

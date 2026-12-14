@@ -32,8 +32,8 @@ const TWITTER_ID = '@Will_O_Wisp_CS';
 /** 参加表明・デッキ提出の受付は開催日の14日前 20:00 から */
 const ENTRY_START_DAYS = 14;
 const ENTRY_START_TIME = 20 * 60;
-/** 参加表明の締切は受付開始の10分前 */
-const ENTRY_LIMIT_BEFORE_RECEPTION = 10;
+/** 参加表明の締切は受付開始の20分前 */
+const ENTRY_LIMIT_BEFORE_RECEPTION = 20;
 /** デッキ提出の締切は開催日の 23:59 */
 const DECK_LIMIT_TIME = 23 * 60 + 59;
 
@@ -61,7 +61,7 @@ const TIME_IN_TEXT = /(\d{1,2}):(\d{2})/g;
 /**
  * 受付開始を reception（'HH:MM'）にしたときの会場。元の受付との差の分だけ、
  * 開始時刻とタイムスケジュールの文面の時刻（H:MM / HH:MM）をすべてずらす。時は 0 を付けずに書く（9:40）。
- * 参加表明締切（受付の10分前）や文面の時刻が日をまたぐならエラー。
+ * 参加表明締切（受付の20分前）や文面の時刻が日をまたぐならエラー。
  */
 export function shiftVenue(venue: Venue, reception: string): { ok: true; venue: Venue } | { ok: false; message: string } {
   const diff = toMinutes(reception) - toMinutes(venue.reception);

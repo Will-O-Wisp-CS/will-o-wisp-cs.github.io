@@ -44,8 +44,8 @@ describe('buildFields', () => {
       EventFormat: '1',
       EntryStartHour: '20',
       EntryStartMinute: '00',
-      EntryLimitHour: '10',
-      EntryLimitMinute: '00',
+      EntryLimitHour: '09',
+      EntryLimitMinute: '50',
       EntryOver: '1',
       DeckStartHour: '20',
       DeckStartMinute: '00',
@@ -58,9 +58,9 @@ describe('buildFields', () => {
     expect(f.judges).toEqual([6012]);
   });
 
-  it('晴れる屋3 の参加表明締切は受付の10分前（16:50）', () => {
+  it('晴れる屋3 の参加表明締切は受付の20分前（16:40）', () => {
     const f = buildFields(file, '晴れる屋3', '2026-12-06', 'x@example.com');
-    expect(f.selects).toMatchObject({ EntryLimitHour: '16', EntryLimitMinute: '50', ReceptionHour: '17', EventStartMinute: '20' });
+    expect(f.selects).toMatchObject({ EntryLimitHour: '16', EntryLimitMinute: '40', ReceptionHour: '17', EventStartMinute: '20' });
     expect(f.texts).toMatchObject({ Capacity: '104', EntryStart: '2026/11/22', EntryLimit: '2026/12/06' });
     expect(f.hidden).toEqual({ Lat: '35.7135625', Lng: '139.7034415' });
   });
@@ -71,10 +71,10 @@ describe('buildFields', () => {
     expect(f.texts.DeckStart).toBe('2026/12/20');
   });
 
-  it('受付が 0 分台でも10分前を正しく繰り下げる', () => {
+  it('受付が 0 分台でも20分前を正しく繰り下げる', () => {
     const custom: VenueFile = { ...file, venues: [{ ...file.venues[0], reception: '10:05' }] };
     const f = buildFields(custom, '竜星の嵐新宿店', '2027-01-10', 'x@example.com');
-    expect(f.selects).toMatchObject({ EntryLimitHour: '09', EntryLimitMinute: '55' });
+    expect(f.selects).toMatchObject({ EntryLimitHour: '09', EntryLimitMinute: '45' });
   });
 
   it('座標が空の会場は hidden を入れない', () => {
@@ -144,7 +144,7 @@ describe('buildFields の受付開始の指定', () => {
       EventStartHour: '11',
       EventStartMinute: '00',
       EntryLimitHour: '10',
-      EntryLimitMinute: '30',
+      EntryLimitMinute: '20',
     });
     expect(f.texts.ScheduleInput).toBe(shifted(ryusei, '10:40').schedule);
   });
