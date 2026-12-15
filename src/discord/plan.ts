@@ -13,6 +13,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const RECEPTION_BEFORE_START_MIN = 20;
 /** 集合は受付開始の10分前 */
 const GATHER_BEFORE_RECEPTION_MIN = 10;
+/** 会場ごとの集合（受付開始の何分前か）。ここにない会場は GATHER_BEFORE_RECEPTION_MIN */
+const GATHER_BEFORE_RECEPTION_BY_VENUE: Record<string, number> = { TSUTAYAレイクタウン: 30 };
 
 /** JST の日付 'YYYY-MM-DD' */
 function jstDate(time: number): string {
@@ -57,7 +59,8 @@ function minutesBefore(time: string, minutes: number): string {
 }
 
 const receptionTime = (e: ScheduleEvent) => minutesBefore(e.start, RECEPTION_BEFORE_START_MIN);
-const gatherTime = (e: ScheduleEvent) => minutesBefore(receptionTime(e), GATHER_BEFORE_RECEPTION_MIN);
+const gatherTime = (e: ScheduleEvent) =>
+  minutesBefore(receptionTime(e), GATHER_BEFORE_RECEPTION_BY_VENUE[e.venue] ?? GATHER_BEFORE_RECEPTION_MIN);
 
 /** 投稿のタイトル '12/20(日) 集合 12:30 梅田'（全部鬼火CSなので大会名は付けない） */
 export function postTitle(e: ScheduleEvent): string {

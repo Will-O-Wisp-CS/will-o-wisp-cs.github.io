@@ -83,6 +83,12 @@ describe('文面', () => {
     expect(starterMessage(ev('2026-12-20', '00:10', 'X', 'U'))).toContain('集合 23:40 / 受付 23:50〜00:10');
   });
 
+  it('TSUTAYAレイクタウンは集合が受付開始の30分前', () => {
+    const e = ev('2026-12-29', '12:20', 'TSUTAYAレイクタウン', 'U');
+    expect(postTitle(e)).toBe('12/29(火) 集合 11:30 TSUTAYAレイクタウン');
+    expect(starterMessage(e)).toContain('集合 11:30 / 受付 12:00〜12:20 / 開始 12:20');
+  });
+
   it('URL のない本文は null', () => {
     expect(eventUrlIn('よろしくお願いします')).toBeNull();
   });
