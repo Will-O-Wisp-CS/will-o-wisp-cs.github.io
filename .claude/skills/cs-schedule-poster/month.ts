@@ -2,7 +2,7 @@
  * 指定した月の鬼火CSを dmp-ranking.com から取得し、スケジュール画像用の CSV を書き出す（Node 専用）。
  * 実行: node .claude/skills/cs-schedule-poster/month.ts <月 例: 2026-12> <出力フォルダ>
  *   → <出力フォルダ>/schedule.csv（開催日,開催地,受付,URL。poster.py が読む）
- * 承認「◎」の大会だけ（サイト・export-csv と同じ基準）。
+ * 承認（◎ / 未 など）に関係なくすべて（サイト・export-csv と同じ基準）。
  * 受付時刻は大会ページの「受付開始時刻」を使う。「開始の20分前」と違う大会があるため（例: 秋葉原は30分前）。
  */
 import { mkdir, writeFile } from 'node:fs/promises';

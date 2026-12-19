@@ -53,9 +53,9 @@ describe('parseSchedule', () => {
     ]);
   });
 
-  it('承認が「◎」以外（未など）の大会は除外する', () => {
+  it('承認が「◎」以外（未など）の大会も取り出す', () => {
     const events = parseSchedule(page([HARERUYA, UNAPPROVED, SHINJUKU]));
-    expect(events.map((e) => e.venue)).toEqual(['晴れる屋3', '竜星の嵐新宿店']);
+    expect(events.map((e) => e.venue)).toEqual(['晴れる屋3', '竜星のPAO秋葉原ロケット無線店', '竜星の嵐新宿店']);
   });
 
   it('全角の「ＣＳ　ｉｎ」でも開催地を取り出す', () => {

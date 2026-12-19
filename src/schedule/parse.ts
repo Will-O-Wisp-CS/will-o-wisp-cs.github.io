@@ -1,13 +1,12 @@
 import type { ScheduleEvent } from '../shared/events.ts';
 
 const SITE_ORIGIN = 'https://www.dmp-ranking.com/';
-const APPROVED = '◎';
 
 // セル順: 承認 / 開催日 / 都道府県 / 大会名 / 店舗 / フォーマット / 参加形式 / 参加費 / 定員 / 開始 / ジャッジ / 参加表明
-const COL = { approval: 0, date: 1, name: 3, format: 5, entryType: 6, capacity: 8, start: 9 } as const;
+const COL = { date: 1, name: 3, format: 5, entryType: 6, capacity: 8, start: 9 } as const;
 
 /**
- * dmp-ranking.com/schedule.asp の検索結果 HTML から、承認済みの大会を取り出す。
+ * dmp-ranking.com/schedule.asp の検索結果 HTML から大会を取り出す。承認（◎ / 未 など）に関係なくすべて載せる。
  * 結果の表が無いときはサイトの構造が変わったとみなして例外を投げる。
  */
 export function parseSchedule(html: string): ScheduleEvent[] {
@@ -18,7 +17,6 @@ export function parseSchedule(html: string): ScheduleEvent[] {
   const events: ScheduleEvent[] = [];
   for (const [, row] of table.matchAll(/<tr style="cursor:pointer;">([\s\S]*?)<\/tr>/g)) {
     const cells = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(([, inner]) => cellText(inner));
-    if (cells[COL.approval] !== APPROVED) continue;
     const link = row.match(/location\.href='([^']+)'/)?.[1];
     if (!link) throw new Error(`大会詳細へのリンクが見つかりません: ${cells[COL.name]}`);
     events.push({

@@ -2,7 +2,7 @@
  * 指定した月の鬼火CSを dmp-ranking.com から取得し、「開催日,開催地,定員,受付」の CSV に書き出す（Node 専用）。
  * 実行: npm run export-csv -- <月> <出力先.csv>
  *   例: npm run export-csv -- 2026-10 C:/Users/me/Downloads/鬼火CS_2026年10月.csv
- * 承認「◎」の大会だけを出す（サイトの大会スケジュールと同じ基準）。
+ * 承認（◎ / 未 など）に関係なくすべて出す（サイトの大会スケジュールと同じ基準）。
  */
 import { writeFile } from 'node:fs/promises';
 import { entrySearchUrl } from '../shared/entryLink.ts';
