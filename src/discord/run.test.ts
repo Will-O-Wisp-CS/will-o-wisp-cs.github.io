@@ -28,7 +28,7 @@ function fakeClient(posts: ForumPost[], failReopen = false) {
   return { client, log };
 }
 
-const now = new Date('2026-12-14T00:30:00+09:00');
+const now = new Date('2026-12-19T00:30:00+09:00');
 
 describe('run', () => {
   it('開き直しに失敗しても投稿は立て、最後に失敗を返す', async () => {

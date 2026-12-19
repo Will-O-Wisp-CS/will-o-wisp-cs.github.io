@@ -14,19 +14,19 @@ const ev = (date: string, start = '10:30', venue = '梅田', url = `U-${date}`):
 const JST = (s: string) => new Date(`${s}+09:00`);
 
 describe('targetEvents', () => {
-  it('月の途中は今日以降の今月の大会だけ', () => {
-    const r = targetEvents([ev('2026-12-13'), ev('2026-12-14'), ev('2026-12-31'), ev('2027-01-03')], JST('2026-12-14T00:30:00'));
-    expect(r.map((e) => e.date)).toEqual(['2026-12-14', '2026-12-31']);
+  it('開催日が今日から2日後までの大会だけ（2日前に立てる）', () => {
+    const r = targetEvents([ev('2026-12-13'), ev('2026-12-14'), ev('2026-12-16'), ev('2026-12-17')], JST('2026-12-14T00:30:00'));
+    expect(r.map((e) => e.date)).toEqual(['2026-12-14', '2026-12-16']);
   });
 
-  it('月末（JST）は翌月の大会も。UTC ではまだ 12/30 でも JST 12/31 なら対象', () => {
-    const r = targetEvents([ev('2026-12-31'), ev('2027-01-03'), ev('2027-02-01')], new Date('2026-12-30T15:30:00Z'));
-    expect(r.map((e) => e.date)).toEqual(['2026-12-31', '2027-01-03']);
+  it('月をまたいでも2日後まで。UTC ではまだ 12/30 でも JST 12/31 なら 1/2 まで', () => {
+    const r = targetEvents([ev('2026-12-31'), ev('2027-01-02'), ev('2027-01-03')], new Date('2026-12-30T15:30:00Z'));
+    expect(r.map((e) => e.date)).toEqual(['2026-12-31', '2027-01-02']);
   });
 
-  it('UTC 12/30 の昼（JST 12/30）は月末ではない', () => {
-    const r = targetEvents([ev('2026-12-31'), ev('2027-01-03')], new Date('2026-12-30T05:00:00Z'));
-    expect(r.map((e) => e.date)).toEqual(['2026-12-31']);
+  it('UTC 12/30 の昼（JST 12/30）は 1/1 まで', () => {
+    const r = targetEvents([ev('2026-12-31'), ev('2027-01-01'), ev('2027-01-02')], new Date('2026-12-30T05:00:00Z'));
+    expect(r.map((e) => e.date)).toEqual(['2026-12-31', '2027-01-01']);
   });
 });
 
@@ -38,13 +38,13 @@ describe('postsToCreate', () => {
       { id: '1', archived: false, url: a.url },
       { id: '2', archived: false, url: null },
     ];
-    expect(postsToCreate([b, a], posts, JST('2026-12-14T00:30:00'))).toEqual([b]);
+    expect(postsToCreate([b, a], posts, JST('2026-12-19T00:30:00'))).toEqual([b]);
   });
 
   it('日付・開始時刻の順に並べる', () => {
     const late = ev('2026-12-20', '13:00', 'A', 'U1');
     const early = ev('2026-12-20', '10:30', 'B', 'U2');
-    expect(postsToCreate([late, early], [], JST('2026-12-14T00:30:00'))).toEqual([early, late]);
+    expect(postsToCreate([late, early], [], JST('2026-12-19T00:30:00'))).toEqual([early, late]);
   });
 });
 

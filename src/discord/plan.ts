@@ -21,21 +21,16 @@ function jstDate(time: number): string {
   return new Date(time + JST_OFFSET_MS).toISOString().slice(0, 10);
 }
 
-/** 'YYYY-MM' の翌月 */
-function nextMonth(month: string): string {
-  const [y, m] = month.split('-').map(Number);
-  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
-}
-
 const byDateAndStart = (a: ScheduleEvent, b: ScheduleEvent) => (a.date + a.start).localeCompare(b.date + b.start);
 
-/** 投稿の対象。開催日が今日以降の今月の大会。今日が今月の最終日なら翌月の大会も */
+/** 投稿は開催日の何日前に立てるか（2026-12-19 主催者指定） */
+const POST_DAYS_BEFORE = 2;
+
+/** 投稿の対象。開催日が今日から POST_DAYS_BEFORE 日後までの大会（実行が遅れたり飛んだりしても、前日・当日に拾う） */
 export function targetEvents(events: ScheduleEvent[], now: Date): ScheduleEvent[] {
   const today = jstDate(now.getTime());
-  const month = today.slice(0, 7);
-  const isLastDay = jstDate(now.getTime() + DAY_MS).slice(0, 7) !== month;
-  const months = isLastDay ? [month, nextMonth(month)] : [month];
-  return events.filter((e) => e.date >= today && months.includes(e.date.slice(0, 7))).sort(byDateAndStart);
+  const last = jstDate(now.getTime() + POST_DAYS_BEFORE * DAY_MS);
+  return events.filter((e) => e.date >= today && e.date <= last).sort(byDateAndStart);
 }
 
 /** 対象の大会のうち、まだ投稿のないもの */
