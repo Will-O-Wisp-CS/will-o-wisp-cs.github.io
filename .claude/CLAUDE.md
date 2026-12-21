@@ -30,7 +30,7 @@ npm run discord # Discord のフォーラムに大会ごとの投稿とチェッ
 ## フォルダ構成
 
 ```
-.claude/     CLAUDE.md（このファイル）、launch.json（開発サーバー設定。git 管理外）、skills/cs-schedule-csv（月別大会一覧 CSV のスキル）、skills/cs-schedule-poster（月の開催スケジュール画像のスキル。month.ts・poster.py・key-visual.jpg 入り）
+.claude/     CLAUDE.md（このファイル）、launch.json（開発サーバー設定。git 管理外）、skills/cs-schedule-csv（月別大会一覧 CSV のスキル）、skills/cs-schedule-poster（月の開催スケジュール画像のスキル。month.ts・poster.py・key-visual.jpg 入り）、skills/venue-overview（大会概要の更新。venues.json とアーティファクトの同期）
 .github/     GitHub Actions（Pages デプロイ）
 docs/superpowers/specs, plans   設計書と実装計画
 src/         Vite の root。HTML・ソース・テストはすべてここ
@@ -40,7 +40,7 @@ src/         Vite の root。HTML・ソース・テストはすべてここ
   points/    ポイント計算: index.html / main.ts(DOM) / input.ts / points.ts
   schedule/  大会スケジュール: index.html / main.ts(DOM) / parse.ts / schedule.ts / fetch.ts(Node専用の取得スクリプト) / archive.ts(大会の記録) / csv.ts + export-csv.ts(月別 CSV 出力)
   tax/       帳簿: index.html / main.ts(ログイン・タブ) / view-*.ts(各画面) / ui.ts(画面部品) / app.ts(画面間の型) / ledger.ts(型・勘定科目) / journal.ts(入力→仕訳) / travel.ts(旅費交通費のテンプレ・往復) / busy.ts(保存中の表示) / queue.ts(保存の順番待ち) / reminder.ts(開催の取り込み・リマインド) / report.ts(決算) / judges.ts + view-judges.ts(ジャッジの割り当て) / search.ts / csv.ts / receipt.ts / format.ts / drive.ts(Google 連携) / store.ts(帳簿の読み書き) / config.ts(OAuth クライアント ID)
-  apply/     公認CSサポートの自動申請（画面なし・Node 専用）: apply.ts(Playwright の入口) / input.ts(Run workflow の入力) / fields.ts(会場のひな形→画面の値) / menu.ts(管理画面の読み取り) / plan.ts(枠の割り当て) / summary.ts(状態表) / venues.json(会場のひな形)
+  apply/     公認CSサポートの自動申請（画面なし・Node 専用）: apply.ts(Playwright の入口) / input.ts(Run workflow の入力) / fields.ts(会場のひな形→画面の値) / menu.ts(管理画面の読み取り) / plan.ts(枠の割り当て) / summary.ts(状態表) / venues.json(会場のひな形) / overview.ts + overview.html + export-overview.ts(大会概要アーティファクトの HTML)
   discord/   Discord の大会投稿（画面なし・Node 専用）: post.ts(入口) / run.ts(1回分の実行。投稿を先に、開き直しはあと) / plan.ts(対象の大会・開き直し・文面) / discord.ts(Discord API) / checklist.ts + checklist.txt(チェックリストの項目)
   shared/    全ページ共通: dom.ts(el, card) / calendar.ts(祝日) / csv.ts(BOM 付き CSV) / menu.ts(ハンバーガーメニュー) / entryLink.ts / parse.ts(ParseResult) / events.ts(ScheduleEvent, 次の開催日) / events.json(大会スケジュールの取得結果) / events-archive.json(大会の記録。過去の月も含む) / style.css
 ルート直下のファイル   package.json, package-lock.json, tsconfig.json, vite.config.ts, .gitignore のみ
@@ -108,6 +108,7 @@ src/         Vite の root。HTML・ソース・テストはすべてここ
 - ログイン情報・担当者メールアドレスは Secrets（`DMP_A_ID` / `DMP_A_PASSWORD` 〜 C、`DMP_CONTACT_MAIL`）。ログ・状態表・リポジトリに出さない。スクリーンショットはメール欄を隠し、artifact は1日で消す
 - 参加表明・デッキ提出の開始＝開催日14日前 20:00、参加表明締切＝受付開始の20分前、デッキ提出締切＝開催日 23:59。ジャッジは毎回 06012
 - 会場を足すときは `venues.json` と `apply.yml` の6つの会場の選択肢をそろえる（ずれるとテストが落ちる）
+- 竜星の嵐新宿店（80人規模）・晴れる屋3（104人規模）の大会概要アーティファクトは `venues.json` から作る（正本は `venues.json`。アーティファクトを直接直さない）。変えるときは `venue-overview` スキルで venues.json → テスト → main → アーティファクトの公開し直しまで行う。デッキ提出締切は申請と同じ開催日 23:59（詳細は docs/superpowers/specs/2026-12-21-venue-overview-sync-design.md）
 - アカウントの空き枠が足りない・保存のみ（未申請）の開催がある月は、勝手に選ばずそのアカウントの指定をすべて飛ばす
 
 ### Discord の大会投稿（詳細は docs/superpowers/specs/2026-12-14-discord-checklist-design.md、準備は 2026-12-14-discord-setup.md）

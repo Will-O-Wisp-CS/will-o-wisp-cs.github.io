@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="claude:search" content="{{HEADING}}の大会概要。実施日と受付開始時刻を入れると、参加表明受付期間・デッキ提出期間・スケジュールなど時刻の項目を計算し、大会申請の各項目の値をコピーボタン付きの表で出す。内容は will-o-wisp-cs.github.io リポジトリの src/apply/venues.json（自動申請のひな形）から作っている。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;700;800&display=swap">
+<style>
+/*
+このページは src/apply/overview.html から src/apply/export-overview.ts で作っている。直接直さず、
+venues.json を直して「大会概要を更新」スキル（.claude/skills/venue-overview）で公開し直す。
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#16121d);--ink:light-dark(#1d1726,#ece8f2);--sub:light-dark(#5e566b,#aaa2b8);
+--line:light-dark(#e4dfeb,#332b40);--soft:light-dark(#f5f1fa,#211a2b);
+--purple:light-dark(#6a2fb0,#b994ef);--ok:light-dark(#1f7a4d,#6fd3a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "M PLUS 1p",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:920px;margin:0 auto;padding:0 max(3vw,12px)}
+h1{font-size:clamp(20px,3.4vw,26px);margin:22px 0 14px;font-weight:800}
+.setup{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--purple)}
+.setup .wrap{display:flex;flex-wrap:wrap;gap:10px 18px;padding-block:10px}
+.setup label{display:flex;align-items:center;gap:8px;font-weight:700}
+.setup input{font:inherit;font-size:16px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-height:40px}
+table{border-collapse:collapse;width:100%;margin:14px 0 40px}
+th,td{border:1px solid var(--line);padding:8px 10px;vertical-align:top;text-align:left}
+th{background:var(--soft);font-weight:700;width:13em}
+td.v{white-space:pre-wrap;overflow-wrap:anywhere}
+td.v.empty{color:var(--sub)}
+td.c{width:1%;white-space:nowrap}
+.need{margin:28px 0;padding:18px 20px;border-radius:10px;background:var(--soft);font-weight:700;color:var(--purple)}
+.need[hidden],table[hidden]{display:none}
+.setup input:invalid,.setup input.miss{border-color:var(--purple);box-shadow:0 0 0 2px color-mix(in srgb,var(--purple) 25%,transparent)}
+button{font:inherit;font-size:13px;font-weight:700;border:1px solid var(--purple);color:var(--purple);background:transparent;border-radius:6px;padding:4px 12px;cursor:pointer;min-height:32px}
+button:hover,button:focus-visible{background:var(--purple);color:#fff;outline:none}
+button.ok{border-color:var(--ok);color:var(--ok);background:transparent}
+@media(max-width:600px){th{width:auto}tr{display:grid;grid-template-columns:1fr auto}th{grid-column:1/-1;border-bottom:0}td.v{border-right:0}td.c{border-left:0}}
+</style>
+</head>
+<body>
+<div class="wrap"><h1>{{HEADING}}</h1></div>
+<div class="setup"><div class="wrap">
+<label>実施日<input type="date" id="date"></label>
+<label>受付開始時刻<input type="time" id="reception" step="600"></label>
+</div></div>
+<main class="wrap"><p class="need" id="need">実施日と受付開始時刻を入力すると、すべての項目が表示されます。</p><table id="table" hidden><tbody id="rows"></tbody></table></main>
+<script>
+{
+const V = /*DATA*/;
+
+const $ = (id) => document.getElementById(id);
+const pad = (n) => String(n).padStart(2, '0');
+const toMin = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const hm = (min) => `${Math.floor(min / 60)}:${pad(min % 60)}`;
+
+/** 実施日 + 分（日をまたげば日付も進む）→ 'M/D H:MM' */
+function at(dateStr, minutes) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d) + minutes * 60000);
+  return `${t.getUTCMonth() + 1}/${t.getUTCDate()} ${t.getUTCHours()}:${pad(t.getUTCMinutes())}`;
+}
+
+function rows(date, reception) {
+  const r = toMin(reception), start = r + (toMin(V.start) - toMin(V.reception)), diff = r - toMin(V.reception);
+  const schedule = V.schedule.replace(/(\d{1,2}):(\d{2})/g, (_, h, m) => hm(Number(h) * 60 + Number(m) + diff));
+  const [y, mo, d] = date ? date.split('-').map(Number) : [];
+  const day = date ? `${y}年${mo}月${d}日` : null;
+  // 参加表明・デッキ提出の開始は開催日14日前の 20:00、参加表明の締切は受付の20分前、デッキ提出の締切は開催日の 23:59（自動申請と同じ）
+  const open = date ? at(date, -14 * 1440 + 20 * 60) : '';
+  return [
+    ['大会名', V.name],
+    ['実施日', day],
+    ['受付開始時刻', hm(r)],
+    ['大会開始時刻', hm(start)],
+    ['参加形式', '個人戦'],
+    ['フォーマット', 'オリジナル'],
+    ['大会方式', 'スイスドロー'],
+    ['参加費', V.fee],
+    ['定員', V.cap],
+    ['会員による参加表明機能を', '利用する'],
+    ['参加表明受付期間', date ? `${open}～${at(date, r - 20)}` : null],
+    ['定員を超える参加表明を', '許可する'],
+    ['デッキ提出', 'すべてのプレイヤー'],
+    ['デッキ提出期間', date ? `${open}～${at(date, 23 * 60 + 59)}` : null],
+    ['会場名', V.venue],
+    ['会場住所', V.address],
+    ['店舗TEL', V.tel],
+    ['大会を発信するTwitterユーザーID', '@Will_O_Wisp_CS'],
+    ['大会フォーマット', V.format],
+    ['スケジュール', schedule],
+    ['賞品', V.prize],
+    ['大会詳細', V.details],
+    ['持ち物', V.bringing],
+    ['大会申込方法', ''],
+    ['サブイベント等備考', ''],
+    ['主催者', V.organizer],
+    ['運営スタッフ', ''],
+    ['担当者メールアドレス', V.mail],
+    ['ジャッジ', V.judges],
+    ['ヘッドジャッジ', ''],
+    ['管理者への通信欄', ''],
+    ['賞品画像添付ファイル', ''],
+  ];
+}
+
+async function copyText(text, btn) {
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch {
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.append(ta); ta.select(); try { ok = document.execCommand('copy'); } catch {} ta.remove();
+  }
+  btn.textContent = ok ? 'コピー済み' : '失敗';
+  btn.classList.toggle('ok', ok);
+  setTimeout(() => { btn.textContent = 'コピー'; btn.classList.remove('ok'); }, 1500);
+}
+
+function render() {
+  const date = $('date').value, reception = $('reception').value;
+  $('date').classList.toggle('miss', !date);
+  $('reception').classList.toggle('miss', !reception);
+  const ready = !!(date && reception);
+  $('need').hidden = ready;
+  $('table').hidden = !ready;
+  if (!ready) return;
+  const body = $('rows');
+  body.replaceChildren();
+  for (const [name, value] of rows(date, reception)) {
+    const tr = document.createElement('tr');
+    const th = document.createElement('th'); th.textContent = name;
+    const td = document.createElement('td'); td.className = 'v' + (value ? '' : ' empty'); td.textContent = value ?? '（実施日を入れると表示されます）'; if (value === '') td.textContent = '（空欄）';
+    const tc = document.createElement('td'); tc.className = 'c';
+    if (value) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = 'コピー';
+      b.setAttribute('aria-label', `コピー：${name}`);
+      b.addEventListener('click', () => copyText(value, b)); tc.append(b);
+    }
+    tr.append(th, td, tc); body.append(tr);
+  }
+}
+
+const q = new URLSearchParams(location.search);
+if (/^\d{4}-\d{2}-\d{2}$/.test(q.get('date') || '')) $('date').value = q.get('date');
+if (/^\d{1,2}:\d{2}$/.test(q.get('reception') || '')) $('reception').value = q.get('reception').padStart(5, '0');
+if (!$('reception').value) $('reception').value = V.reception.padStart(5, '0');
+$('date').addEventListener('input', render);
+$('reception').addEventListener('input', render);
+render();
+}
+</script>
+</body>
+</html>
