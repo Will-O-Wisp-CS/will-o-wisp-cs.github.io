@@ -187,6 +187,13 @@ describe('buildRemoteFields', () => {
     expect(f.choices).toMatchObject({ EventDendo: 'アドバンス', EventFormat: 'その他', DeckLimitEdit: '可' });
     expect(f.judges).toEqual([9001]);
   });
+
+  it('会場名・店舗TEL が空欄なら、画面に初めから入っている店舗の情報を消さない', () => {
+    const empty = buildRemoteFields(doc(), '').texts;
+    expect('Venue' in empty || 'Tel' in empty).toBe(false);
+    const filled = buildRemoteFields({ ...doc(), venue: '見本店', tel: '03-0000-0000' }, '').texts;
+    expect(filled).toMatchObject({ Venue: '見本店', Tel: '03-0000-0000' });
+  });
 });
 
 describe('pickOption', () => {

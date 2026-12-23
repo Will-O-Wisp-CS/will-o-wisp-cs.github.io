@@ -21,8 +21,9 @@ export function buildRemoteFields(doc: RemoteDoc, mail: string): RemoteFields {
       EntryLimit: doc.entryLimit.date,
       DeckStart: doc.deckStart.date,
       DeckLimit: doc.deckLimit.date,
-      Venue: doc.venue,
-      Tel: doc.tel,
+      // 画面では「主催者名」「店舗TEL」で、店舗の情報が初めから入っている。ドキュメントが空欄なら消さずに残す
+      ...(doc.venue ? { Venue: doc.venue } : {}),
+      ...(doc.tel ? { Tel: doc.tel } : {}),
       TwitterID: doc.twitterId,
       OnlineApp: doc.onlineApp,
       OnlineURL: doc.onlineUrl,
