@@ -7,8 +7,6 @@ export type RemoteFields = {
   selects: Record<string, string>;
   /** 表示名で選ぶ select（アドバンス、その他 など） */
   choices: Record<string, string>;
-  /** 画面の見出しの文字 → 値。name が分からない入力欄 */
-  labeled: Record<string, string>;
   judges: number[];
 };
 
@@ -26,6 +24,8 @@ export function buildRemoteFields(doc: RemoteDoc, mail: string): RemoteFields {
       Venue: doc.venue,
       Tel: doc.tel,
       TwitterID: doc.twitterId,
+      OnlineApp: doc.onlineApp,
+      OnlineURL: doc.onlineUrl,
       FormatBikoInput: doc.formatBiko,
       ScheduleInput: doc.schedule,
       PrizeInput: doc.prize,
@@ -60,7 +60,6 @@ export function buildRemoteFields(doc: RemoteDoc, mail: string): RemoteFields {
       EntryOver: doc.entryOver,
       DeckLimitEdit: doc.deckLimitEdit,
     },
-    labeled: { リモート使用アプリ: doc.remoteApp },
     judges: [...doc.judges],
   };
 }

@@ -125,7 +125,8 @@ describe('parseRemoteDoc', () => {
       venue: '',
       tel: '',
       twitterId: '@example',
-      remoteApp: 'https://discord.gg/example',
+      onlineApp: 'Discord',
+      onlineUrl: 'https://discord.gg/example',
       formatBiko: 'ガンスリンガーです。\n\n何回でも対戦できます。',
       schedule: '00:00 エントリー受付開始\n20:00 開会式',
       prize: '・プロモーションカード',
@@ -164,6 +165,13 @@ describe('parseRemoteDoc', () => {
     expect(errors('256名\n', '')).toContain('「■定員」が空です');
     expect(errors('賞品\n', '')).toContain('「賞品」の見出しがありません');
     expect(errors('ジャッジID 9001', '')).toContain('ジャッジID');
+  });
+
+  it('アプリの名前と URL を分け、名前が分からなければ止める', () => {
+    const d = doc(TEXT.replace('https://discord.gg/example', 'Zoom\nhttps://example.com/a'));
+    expect([d.onlineApp, d.onlineUrl]).toEqual(['Zoom', 'https://example.com/a']);
+    expect(errors('https://discord.gg/example', 'https://example.com/a')).toContain('リモート使用アプリの名前と URL');
+    expect(errors('https://discord.gg/example', 'Discord')).toContain('リモート使用アプリの名前と URL');
   });
 
   it('文面の中に見出しと同じ行があれば止める', () => {

@@ -25,7 +25,9 @@ export type RemoteDoc = {
   venue: string;
   tel: string;
   twitterId: string;
-  remoteApp: string;
+  /** リモートで使うアプリの名前（Discord）と、その参加先の URL */
+  onlineApp: string;
+  onlineUrl: string;
   formatBiko: string;
   schedule: string;
   prize: string;
@@ -123,6 +125,16 @@ function validDate(y: number, m: number, d: number): boolean {
   return at.getUTCFullYear() === y && at.getUTCMonth() === m - 1 && at.getUTCDate() === d;
 }
 
+/** 「リモート使用アプリ」の値を画面の2つの欄（名前と URL）に分ける。URL だけなら Discord の招待リンクのときだけ名前を補う */
+function splitRemoteApp(text: string): { app: string; url: string } | null {
+  const urls = text.match(/https?:\/\/\S+/g) ?? [];
+  if (urls.length !== 1) return null;
+  const name = text.replace(urls[0], '').trim();
+  if (name.includes('\n')) return null;
+  const app = name || (/^https:\/\/(?:www\.)?discord\.(?:gg|com)\//.test(urls[0]) ? 'Discord' : '');
+  return app ? { app, url: urls[0] } : null;
+}
+
 export function parseRemoteDoc(title: string, text: string): { ok: true; doc: RemoteDoc } | { ok: false; messages: string[] } {
   const messages: string[] = [];
   const lines = text.split('\n');
@@ -190,6 +202,9 @@ export function parseRemoteDoc(title: string, text: string): { ok: true; doc: Re
     messages.push(`実施日を読めません: ${value('実施日')}`);
   }
 
+  const online = splitRemoteApp(value('リモート使用アプリ'));
+  if (!online && value('リモート使用アプリ')) messages.push(`リモート使用アプリの名前と URL を読めません: ${value('リモート使用アプリ')}`);
+
   const none: DateTime = { date: '', hour: '', minute: '' };
   const time = (label: string): DateTime => {
     const m = nfkc(value(label)).match(/^(\d{1,2}):(\d{2})$/);
@@ -250,7 +265,8 @@ export function parseRemoteDoc(title: string, text: string): { ok: true; doc: Re
     venue: value('会場名'),
     tel: value('店舗TEL'),
     twitterId: value('大会を発信するTwitterユーザーID'),
-    remoteApp: value('リモート使用アプリ'),
+    onlineApp: online?.app ?? '',
+    onlineUrl: online?.url ?? '',
     formatBiko: sections.get('大会フォーマット') ?? '',
     schedule: sections.get('スケジュール') ?? '',
     prize: sections.get('賞品') ?? '',

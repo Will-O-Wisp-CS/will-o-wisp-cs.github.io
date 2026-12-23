@@ -30,20 +30,29 @@ async function readDoc(id: string): Promise<{ ok: true; doc: RemoteDoc } | { ok:
   return parseRemoteDoc(title, text);
 }
 
-/** 画面の項目一覧（name と見出し）。入力欄の値は個人情報を含みうるので出さない */
+/** 画面の項目一覧（name・直前の見出し・初めから値があるか）。値そのものは個人情報を含みうるので出さない */
 async function logFields(page: Page): Promise<void> {
-  const rows = await page.$$eval('input[name], select[name], textarea[name]', (els) =>
-    els.map((el) => {
-      const type = el instanceof HTMLInputElement ? el.type : el.tagName.toLowerCase();
-      const label = (el.closest('tr')?.cells[0]?.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 30);
-      const name = el.getAttribute('name') ?? '';
-      const options =
-        el instanceof HTMLSelectElement && el.options.length <= 12 && !name.startsWith('Judge')
-          ? ` [${[...el.options].map((o) => `${o.value}=${o.text.trim()}`).join(', ')}]`
-          : '';
-      return `${name} (${type}) ${label}${options}`;
-    }),
-  );
+  const rows = await page.evaluate(() => {
+    const result: string[] = [];
+    let label = '';
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node instanceof Text) {
+        const parent = node.parentElement;
+        const text = (node.textContent ?? '').replace(/\s+/g, ' ').trim();
+        if (text.length > 1 && parent && !parent.closest('script, style, select, textarea') && parent.getClientRects().length > 0) label = text.slice(0, 30);
+      } else if (node instanceof HTMLInputElement || node instanceof HTMLSelectElement || node instanceof HTMLTextAreaElement) {
+        if (!node.name || node.type === 'hidden' || node.name.startsWith('Filename')) continue;
+        const options =
+          node instanceof HTMLSelectElement && node.options.length <= 12 && !node.name.startsWith('Judge')
+            ? ` [${[...node.options].map((o) => `${o.value}=${o.text.trim()}`).join(', ')}]`
+            : '';
+        const state = `${node.getClientRects().length > 0 ? '' : ' 非表示'}${node.value ? ' 初期値あり' : ''}`;
+        result.push(`${node.name}: ${label}${state}${options}`);
+      }
+    }
+    return result;
+  });
   console.log(['画面の項目:', ...rows].join('\n  '));
 }
 
@@ -68,14 +77,6 @@ export async function fillRemote(page: Page, fields: RemoteFields): Promise<void
     const value = pickOption(await optionsOf(name), wanted);
     if (value !== null) await page.selectOption(`select[name="${name}"]`, value);
     else problems.push(`${name} で「${wanted}」を選べません`);
-  }
-  for (const [label, value] of Object.entries(fields.labeled)) {
-    // 見出しと同じ行（入れ子の表なら一番内側の行）の入力欄。1つに決まるときだけ入れる
-    const row = page.locator('tr', { hasText: label }).filter({ hasNot: page.locator('tr') });
-    const input = row.locator('input[type="text"]:visible, input[type="url"]:visible, input:not([type]):visible, textarea:visible');
-    const count = await input.count();
-    if (count === 1) await input.fill(value);
-    else problems.push(`「${label}」の入力欄が${count === 0 ? '見つかりません' : `${count}つあり決められません`}`);
   }
 
   const listed = (await optionsOf('JudgeList')).map((o) => o.value);
