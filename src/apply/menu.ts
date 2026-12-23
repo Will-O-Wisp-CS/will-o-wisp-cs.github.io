@@ -25,9 +25,9 @@ function shortDate(s: string): string {
   return `${2000 + y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 
-/** today は JST の 'YYYY-MM-DD' */
-export function findMonthRow(html: string, year: number, month: number, today: string): MonthRow | null {
-  const name = `公認CSサポート${year}年${month}月開催申請`;
+/** today は JST の 'YYYY-MM-DD'。kind は行の名前の後ろに付く種類（'【リモートデュエマ】' など。会場のCSは ''） */
+export function findMonthRow(html: string, year: number, month: number, today: string, kind = ''): MonthRow | null {
+  const name = `公認CSサポート${year}年${month}月開催申請${kind}`;
   for (const row of html.split(/<tr[\s>]/i).slice(1)) {
     const cells = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((m) => m[1]);
     if (cells.length < 5 || text(cells[0]) !== name) continue;

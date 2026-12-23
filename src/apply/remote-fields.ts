@@ -1,0 +1,76 @@
+/** ドキュメントの内容から、リモートCSの詳細画面に入れる値を作る。name は会場のCSの画面（fields.ts）と同じ */
+import type { RemoteDoc } from './remote-doc.ts';
+
+export type RemoteFields = {
+  texts: Record<string, string>;
+  /** 時・分など、値で選ぶ select */
+  selects: Record<string, string>;
+  /** 表示名で選ぶ select（アドバンス、その他 など） */
+  choices: Record<string, string>;
+  /** 画面の見出しの文字 → 値。name が分からない入力欄 */
+  labeled: Record<string, string>;
+  judges: number[];
+};
+
+export function buildRemoteFields(doc: RemoteDoc, mail: string): RemoteFields {
+  return {
+    texts: {
+      EventName: doc.eventName,
+      EventDate: doc.date.replaceAll('-', '/'),
+      EntryFee: String(doc.entryFee),
+      Capacity: String(doc.capacity),
+      EntryStart: doc.entryStart.date,
+      EntryLimit: doc.entryLimit.date,
+      DeckStart: doc.deckStart.date,
+      DeckLimit: doc.deckLimit.date,
+      Venue: doc.venue,
+      Tel: doc.tel,
+      TwitterID: doc.twitterId,
+      FormatBikoInput: doc.formatBiko,
+      ScheduleInput: doc.schedule,
+      PrizeInput: doc.prize,
+      DetailsInput: doc.details,
+      BringingInput: doc.bringing,
+      MoushikomiInput: doc.moushikomi,
+      SubEventInput: doc.subEvent,
+      Organizer: doc.organizer,
+      StuffInput: doc.staff,
+      Mail: mail,
+      HeadJudge: '',
+      NotesInput: '',
+    },
+    selects: {
+      ReceptionHour: doc.reception.hour,
+      ReceptionMinute: doc.reception.minute,
+      EventStartHour: doc.start.hour,
+      EventStartMinute: doc.start.minute,
+      EntryStartHour: doc.entryStart.hour,
+      EntryStartMinute: doc.entryStart.minute,
+      EntryLimitHour: doc.entryLimit.hour,
+      EntryLimitMinute: doc.entryLimit.minute,
+      DeckStartHour: doc.deckStart.hour,
+      DeckStartMinute: doc.deckStart.minute,
+      DeckLimitHour: doc.deckLimit.hour,
+      DeckLimitMinute: doc.deckLimit.minute,
+    },
+    choices: {
+      EventTeam: doc.team,
+      EventDendo: doc.format,
+      EventFormat: doc.style,
+      EntryOver: doc.entryOver,
+      DeckLimitEdit: doc.deckLimitEdit,
+    },
+    labeled: { リモート使用アプリ: doc.remoteApp },
+    judges: [...doc.judges],
+  };
+}
+
+/** 表示名に合う選択肢の value。完全一致、なければ前方一致が1つだけのとき。決められなければ null */
+export function pickOption(options: { value: string; label: string }[], wanted: string): string | null {
+  const norm = (s: string) => s.normalize('NFKC').replace(/\s+/g, '');
+  const w = norm(wanted);
+  if (!w) return null;
+  const exact = options.filter((o) => norm(o.label) === w);
+  const hits = exact.length > 0 ? exact : options.filter((o) => norm(o.label).startsWith(w));
+  return hits.length === 1 ? hits[0].value : null;
+}

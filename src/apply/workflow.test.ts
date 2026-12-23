@@ -19,6 +19,19 @@ function inputs(): Map<string, string[] | null> {
   return result;
 }
 
+describe('apply-remote.yml', () => {
+  const remote = readFileSync(new URL('../../.github/workflows/apply-remote.yml', import.meta.url), 'utf8');
+
+  it('6枠の URL の入力があり、確認だけが既定', () => {
+    for (const slot of SLOT_KEYS) expect(remote).toContain(`      ${slot}_url:`);
+    expect(remote).toMatch(/dry_run:[\s\S]*?default: true/);
+  });
+
+  it('ドキュメントの URL をログに出る形（env・run）で渡さない', () => {
+    expect(remote).not.toMatch(/inputs\./);
+  });
+});
+
 describe('apply.yml', () => {
   it('会場の選択肢が venues.json と同じ', () => {
     const expected = ['なし', ...venues.venues.map((v) => v.name)];

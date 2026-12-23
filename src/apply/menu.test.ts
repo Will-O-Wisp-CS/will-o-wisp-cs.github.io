@@ -22,6 +22,11 @@ describe('findMonthRow', () => {
     expect(findMonthRow(menu, 2026, 11, '2026-11-17')).toEqual({ eventId: 351, status: '承認されました', open: false });
   });
 
+  it('種類を指定すると【リモートデュエマ】の行を選ぶ', () => {
+    expect(findMonthRow(menu, 2026, 12, '2026-11-17', '【リモートデュエマ】')).toEqual({ eventId: 358, status: null, open: true });
+    expect(findMonthRow(menu, 2026, 11, '2026-11-17', '【リモートデュエマ】')?.open).toBe(false);
+  });
+
   it('受付期間は初日と締切日を含む（JST の日付で比べる）', () => {
     expect(findMonthRow(menu, 2027, 1, '2026-11-10')?.open).toBe(true);
     expect(findMonthRow(menu, 2027, 1, '2026-11-25')?.open).toBe(true);

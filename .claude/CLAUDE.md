@@ -21,6 +21,7 @@ npm run build   # tsc + vite build → dist/
 npm run fetch-schedule   # dmp-ranking.com から src/shared/events.json を更新（Node 専用）
 npm run export-csv -- 2026-10 <出力先.csv>   # 指定月の大会を「開催日,開催地,定員,受付」の CSV に（Node 専用）
 npm run apply   # 公認CSサポートの申請（Node 専用。普段は GitHub Actions の「大会を申請」から実行）
+npm run apply-remote   # リモートCSの申請（Node 専用。GitHub Actions の「リモートCSを申請」から実行）
 npm run discord # Discord のフォーラムに大会ごとの投稿とチェックリスト（Node 専用。普段は GitHub Actions の「Discord に大会の投稿」が毎日実行）
 ```
 
@@ -40,7 +41,7 @@ src/         Vite の root。HTML・ソース・テストはすべてここ
   points/    ポイント計算: index.html / main.ts(DOM) / input.ts / points.ts
   schedule/  大会スケジュール: index.html / main.ts(DOM) / parse.ts / schedule.ts / fetch.ts(Node専用の取得スクリプト) / archive.ts(大会の記録) / csv.ts + export-csv.ts(月別 CSV 出力)
   tax/       帳簿: index.html / main.ts(ログイン・タブ) / view-*.ts(各画面) / ui.ts(画面部品) / app.ts(画面間の型) / ledger.ts(型・勘定科目) / journal.ts(入力→仕訳) / travel.ts(旅費交通費のテンプレ・往復) / busy.ts(保存中の表示) / queue.ts(保存の順番待ち) / reminder.ts(開催の取り込み・リマインド) / report.ts(決算) / judges.ts + view-judges.ts(ジャッジの割り当て) / search.ts / csv.ts / receipt.ts / format.ts / drive.ts(Google 連携) / store.ts(帳簿の読み書き) / config.ts(OAuth クライアント ID)
-  apply/     公認CSサポートの自動申請（画面なし・Node 専用）: apply.ts(Playwright の入口) / input.ts(Run workflow の入力) / fields.ts(会場のひな形→画面の値) / menu.ts(管理画面の読み取り) / plan.ts(枠の割り当て) / summary.ts(状態表) / venues.json(会場のひな形) / overview.ts + overview.html + export-overview.ts(大会概要アーティファクトの HTML)
+  apply/     公認CSサポートの自動申請（画面なし・Node 専用）: apply.ts(会場のCSの入口) / remote.ts(リモートCSの入口) / session.ts(Playwright での画面操作。両方で共用) / remote-doc.ts(ドキュメントの解釈) / remote-fields.ts(画面の値) / remote-input.ts(URL の入力) / input.ts(Run workflow の入力) / fields.ts(会場のひな形→画面の値) / menu.ts(管理画面の読み取り) / plan.ts(枠の割り当て) / summary.ts(状態表) / venues.json(会場のひな形) / overview.ts + overview.html + export-overview.ts(大会概要アーティファクトの HTML)
   discord/   Discord の大会投稿（画面なし・Node 専用）: post.ts(入口) / run.ts(1回分の実行。投稿を先に、開き直しはあと) / plan.ts(対象の大会・開き直し・文面) / discord.ts(Discord API) / checklist.ts + checklist.txt(チェックリストの項目)
   shared/    全ページ共通: dom.ts(el, card) / calendar.ts(祝日) / csv.ts(BOM 付き CSV) / menu.ts(ハンバーガーメニュー) / entryLink.ts / parse.ts(ParseResult) / events.ts(ScheduleEvent, 次の開催日) / events.json(大会スケジュールの取得結果) / events-archive.json(大会の記録。過去の月も含む) / style.css
 ルート直下のファイル   package.json, package-lock.json, tsconfig.json, vite.config.ts, .gitignore のみ
@@ -110,6 +111,13 @@ src/         Vite の root。HTML・ソース・テストはすべてここ
 - 会場を足すときは `venues.json` と `apply.yml` の6つの会場の選択肢をそろえる（ずれるとテストが落ちる）
 - 竜星の嵐新宿店（80人規模）・晴れる屋3（104人規模）の大会概要アーティファクトは `venues.json` から作る（正本は `venues.json`。アーティファクトを直接直さない）。変えるときは `venue-overview` スキルで venues.json → テスト → main → アーティファクトの公開し直しまで行う。デッキ提出締切は申請と同じ開催日 23:59（詳細は docs/superpowers/specs/2026-12-21-venue-overview-sync-design.md）
 - アカウントの空き枠が足りない・保存のみ（未申請）の開催がある月は、勝手に選ばずそのアカウントの指定をすべて飛ばす
+
+### リモートCSの申請（詳細は docs/superpowers/specs/2026-12-23-remote-cs-apply-design.md）
+- `.github/workflows/apply-remote.yml`（「リモートCSを申請」、手動実行のみ）で、枠ごとに Google ドキュメントの URL を貼ると、その内容のまま「公認CSサポートYYYY年M月開催申請【リモートデュエマ】」を出す。「確認だけ」が既定
+- 会場のCSのひな形（`venues.json`）は使わない。日付・時刻・期間・文面・ジャッジはすべてドキュメントの値。担当者メールだけ Secrets
+- ドキュメントは「リンクを知っている全員が閲覧可」が必要。項目の不足・知らない「■」項目・曜日や締切の日付の食い違いがあれば、どれも申請しない
+- ドキュメントの URL はログに出さない（実行イベントのファイルから読む）
+- リモートの詳細画面は未確認で、項目の name は会場の画面と同じと見込んでいる。最初の「確認だけ」のログ（画面の項目）で確かめる
 
 ### Discord の大会投稿（詳細は docs/superpowers/specs/2026-12-14-discord-checklist-design.md、準備は 2026-12-14-discord-setup.md）
 - `.github/workflows/discord.yml`（「Discord に大会の投稿」）が毎日 0:30 JST に動く。手動実行は「確認だけ」が既定

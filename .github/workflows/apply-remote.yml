@@ -1,0 +1,68 @@
+name: リモートCSを申請
+
+# Google ドキュメントの内容で「公認CSサポート○月開催申請【リモートデュエマ】」を出す（設計書: docs/superpowers/specs/2026-12-23-remote-cs-apply-design.md）
+# ドキュメントは「リンクを知っている全員が閲覧可」にしておく。開催月と日付はドキュメントから読む
+on:
+  workflow_dispatch:
+    inputs:
+      a1_url:
+        description: 'A① ドキュメントの URL'
+        type: string
+      a2_url:
+        description: 'A② ドキュメントの URL'
+        type: string
+      b1_url:
+        description: 'B① ドキュメントの URL'
+        type: string
+      b2_url:
+        description: 'B② ドキュメントの URL'
+        type: string
+      c1_url:
+        description: 'C① ドキュメントの URL'
+        type: string
+      c2_url:
+        description: 'C② ドキュメントの URL'
+        type: string
+      dry_run:
+        description: '確認だけ（保存・申請しない）。外すと本当に申請する'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# 「大会を申請」と同じアカウントを使うので、同時に動かさない
+concurrency:
+  group: apply
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # env に書いた値はログに出るので、URL は渡さず remote.ts が実行イベントのファイルから読む
+      - name: Apply
+        run: npm run apply-remote
+        env:
+          DMP_A_ID: ${{ secrets.DMP_A_ID }}
+          DMP_A_PASSWORD: ${{ secrets.DMP_A_PASSWORD }}
+          DMP_B_ID: ${{ secrets.DMP_B_ID }}
+          DMP_B_PASSWORD: ${{ secrets.DMP_B_PASSWORD }}
+          DMP_C_ID: ${{ secrets.DMP_C_ID }}
+          DMP_C_PASSWORD: ${{ secrets.DMP_C_PASSWORD }}
+          DMP_CONTACT_MAIL: ${{ secrets.DMP_CONTACT_MAIL }}
+      # 入力後・申請後の画面（メールアドレス欄は隠してある）。公開リポジトリなので1日で消す
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: src/apply/out/
+          retention-days: 1
+          if-no-files-found: ignore
