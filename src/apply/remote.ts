@@ -7,7 +7,7 @@ import { readFile } from 'node:fs/promises';
 import type { Page } from 'playwright';
 import { slotLabel, type SlotKey } from './input.ts';
 import { htmlToText, parseRemoteDoc, type RemoteDoc } from './remote-doc.ts';
-import { buildRemoteFields, pickOption, type Organizer, type RemoteFields } from './remote-fields.ts';
+import { buildRemoteFields, mailSecretOf, pickOption, type Organizer, type RemoteFields } from './remote-fields.ts';
 import { parseRemoteInput, planRemote } from './remote-input.ts';
 import { errorMessage, report, runRequests } from './session.ts';
 import { summaryMarkdown } from './summary.ts';
@@ -101,8 +101,6 @@ async function main(): Promise<void> {
   const event = JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH, 'utf8')) as { inputs?: Record<string, unknown> };
   const input = parseRemoteInput(event.inputs ?? {});
   if (!input.ok) stop(input.messages);
-  const mail = process.env.DMP_CONTACT_MAIL ?? '';
-  if (!mail) stop(['Secrets の DMP_CONTACT_MAIL がありません']);
 
   const organizers = JSON.parse(await readFile(new URL('./remote-organizers.json', import.meta.url), 'utf8')) as Organizer[];
 
@@ -115,6 +113,8 @@ async function main(): Promise<void> {
     else messages.push(...result.messages.map((m) => `${slotLabel(slot)}: ${m}`));
   }
   if (messages.length > 0) stop(messages);
+  const missing = new Set([...docs.values()].map((d) => mailSecretOf(d, organizers)).filter((name) => !process.env[name]));
+  if (missing.size > 0) stop([...missing].map((name) => `Secrets の ${name} がありません`));
   const plan = planRemote([...docs].map(([slot, doc]) => ({ slot, doc })));
   if (!plan.ok) stop(plan.messages);
 
@@ -127,7 +127,7 @@ async function main(): Promise<void> {
     fill: async (page, request) => {
       const doc = docs.get(request.slot);
       if (!doc) throw new Error('ドキュメントの内容がありません');
-      await fillRemote(page, buildRemoteFields(doc, mail, organizers));
+      await fillRemote(page, buildRemoteFields(doc, process.env[mailSecretOf(doc, organizers)] ?? '', organizers));
     },
   });
   await report(summaryMarkdown(year, month, input.dryRun, outcome.slots, KIND));

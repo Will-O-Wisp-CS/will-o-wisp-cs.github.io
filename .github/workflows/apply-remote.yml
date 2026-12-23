@@ -58,6 +58,7 @@ jobs:
           DMP_C_ID: ${{ secrets.DMP_C_ID }}
           DMP_C_PASSWORD: ${{ secrets.DMP_C_PASSWORD }}
           DMP_CONTACT_MAIL: ${{ secrets.DMP_CONTACT_MAIL }}
+          DMP_KADOGE_MAIL: ${{ secrets.DMP_KADOGE_MAIL }}
       # 入力後・申請後の画面（メールアドレス欄は隠してある）。公開リポジトリなので1日で消す
       - if: always()
         uses: actions/upload-artifact@v4

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SLOT_KEYS } from './input';
+import organizers from './remote-organizers.json';
 import venues from './venues.json';
 
 // Windows の git（core.autocrlf）では CRLF で取り出されるので、改行を LF にそろえてから読む
@@ -25,6 +26,10 @@ describe('apply-remote.yml', () => {
   it('6枠の URL の入力があり、確認だけが既定', () => {
     for (const slot of SLOT_KEYS) expect(remote).toContain(`      ${slot}_url:`);
     expect(remote).toMatch(/dry_run:[\s\S]*?default: true/);
+  });
+
+  it('主催者の担当者メールの Secret を渡している', () => {
+    for (const { mailSecret } of organizers) expect(remote).toContain(`${mailSecret}: \${{ secrets.${mailSecret} }}`);
   });
 
   it('ドキュメントの URL をログに出る形（env・run）で渡さない', () => {

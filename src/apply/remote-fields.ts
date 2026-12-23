@@ -10,8 +10,16 @@ export type RemoteFields = {
   judges: number[];
 };
 
-/** 主催者名・主催者住所・店舗TEL の欄に入れる情報（remote-organizers.json）。organizer = ドキュメントの「主催者」 */
-export type Organizer = { organizer: string; name: string; pref: number; address: string; tel: string };
+/**
+ * 主催者名・主催者住所・店舗TEL の欄に入れる情報（remote-organizers.json）。organizer = ドキュメントの「主催者」。
+ * mailSecret = 担当者メールアドレスを入れた Secret の名前（公開リポジトリなのでアドレスは書かない）
+ */
+export type Organizer = { organizer: string; name: string; pref: number; address: string; tel: string; mailSecret: string };
+
+/** 担当者メールアドレスを読む Secret の名前。登録のない主催者は会場のCSと同じ */
+export function mailSecretOf(doc: RemoteDoc, organizers: Organizer[]): string {
+  return organizers.find((o) => o.organizer === doc.organizer)?.mailSecret ?? 'DMP_CONTACT_MAIL';
+}
 
 export function buildRemoteFields(doc: RemoteDoc, mail: string, organizers: Organizer[] = []): RemoteFields {
   const info = organizers.find((o) => o.organizer === doc.organizer);

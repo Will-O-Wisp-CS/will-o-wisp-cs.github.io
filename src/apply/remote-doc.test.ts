@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { htmlToText, parseDocUrl, parseRemoteDoc } from './remote-doc';
-import { buildRemoteFields, pickOption } from './remote-fields';
+import { buildRemoteFields, mailSecretOf, pickOption } from './remote-fields';
 import organizers from './remote-organizers.json';
 import { parseRemoteInput, planRemote } from './remote-input';
 
@@ -202,6 +202,11 @@ describe('主催者の情報', () => {
     const f = buildRemoteFields({ ...doc(), organizer: 'かどげブイ！' }, '', organizers);
     expect(f.texts).toMatchObject({ Venue: 'かどげブイ！', Jusho: '新宿区新宿1-25-14 第二関根ビル5F', Tel: '03-6233-9402' });
     expect(f.selects.Pref).toBe('13');
+  });
+
+  it('担当者メールは主催者ごとの Secret、登録がなければ会場のCSと同じ Secret', () => {
+    expect(mailSecretOf({ ...doc(), organizer: 'かどげブイ！' }, organizers)).toBe('DMP_KADOGE_MAIL');
+    expect(mailSecretOf(doc(), organizers)).toBe('DMP_CONTACT_MAIL');
   });
 
   it('登録のない主催者なら、画面の値を残す', () => {

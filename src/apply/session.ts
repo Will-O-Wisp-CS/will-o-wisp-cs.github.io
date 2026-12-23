@@ -21,7 +21,7 @@ type Result = { request: SlotRequest; state: string };
 
 /** ログ・状態表に出す文字列からパスワードとメールアドレスを消す */
 export function redact(text: string): string {
-  const secrets = [process.env.DMP_CONTACT_MAIL, ...ACCOUNTS.map((a) => process.env[`DMP_${a}_PASSWORD`])];
+  const secrets = [process.env.DMP_CONTACT_MAIL, process.env.DMP_KADOGE_MAIL, ...ACCOUNTS.map((a) => process.env[`DMP_${a}_PASSWORD`])];
   return secrets.filter((s): s is string => !!s).reduce((t, s) => t.split(s).join('***'), text);
 }
 
