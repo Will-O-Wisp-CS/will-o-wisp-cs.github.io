@@ -7,7 +7,7 @@ import { readFile } from 'node:fs/promises';
 import type { Page } from 'playwright';
 import { slotLabel, type SlotKey } from './input.ts';
 import { htmlToText, parseRemoteDoc, type RemoteDoc } from './remote-doc.ts';
-import { buildRemoteFields, pickOption, type RemoteFields } from './remote-fields.ts';
+import { buildRemoteFields, pickOption, type Organizer, type RemoteFields } from './remote-fields.ts';
 import { parseRemoteInput, planRemote } from './remote-input.ts';
 import { errorMessage, report, runRequests } from './session.ts';
 import { summaryMarkdown } from './summary.ts';
@@ -104,6 +104,8 @@ async function main(): Promise<void> {
   const mail = process.env.DMP_CONTACT_MAIL ?? '';
   if (!mail) stop(['Secrets の DMP_CONTACT_MAIL がありません']);
 
+  const organizers = JSON.parse(await readFile(new URL('./remote-organizers.json', import.meta.url), 'utf8')) as Organizer[];
+
   // 1つでも読めない・誤りのあるドキュメントがあれば、ログインせずにどれも申請しない
   const docs = new Map<SlotKey, RemoteDoc>();
   const messages: string[] = [];
@@ -125,7 +127,7 @@ async function main(): Promise<void> {
     fill: async (page, request) => {
       const doc = docs.get(request.slot);
       if (!doc) throw new Error('ドキュメントの内容がありません');
-      await fillRemote(page, buildRemoteFields(doc, mail));
+      await fillRemote(page, buildRemoteFields(doc, mail, organizers));
     },
   });
   await report(summaryMarkdown(year, month, input.dryRun, outcome.slots, KIND));

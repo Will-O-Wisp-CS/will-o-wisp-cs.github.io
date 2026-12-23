@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { htmlToText, parseDocUrl, parseRemoteDoc } from './remote-doc';
 import { buildRemoteFields, pickOption } from './remote-fields';
+import organizers from './remote-organizers.json';
 import { parseRemoteInput, planRemote } from './remote-input';
 
 const TITLE = 'リモート申請概要 1/24(日) 鬼火CS';
@@ -193,6 +194,19 @@ describe('buildRemoteFields', () => {
     expect('Venue' in empty || 'Tel' in empty).toBe(false);
     const filled = buildRemoteFields({ ...doc(), venue: '見本店', tel: '03-0000-0000' }, '').texts;
     expect(filled).toMatchObject({ Venue: '見本店', Tel: '03-0000-0000' });
+  });
+});
+
+describe('主催者の情報', () => {
+  it('登録のある主催者なら、主催者名・住所・電話番号を入れる', () => {
+    const f = buildRemoteFields({ ...doc(), organizer: 'かどげブイ！' }, '', organizers);
+    expect(f.texts).toMatchObject({ Venue: 'かどげブイ！', Jusho: '新宿区新宿1-25-14 第二関根ビル5F', Tel: '03-6233-9402' });
+    expect(f.selects.Pref).toBe('13');
+  });
+
+  it('登録のない主催者なら、画面の値を残す', () => {
+    const f = buildRemoteFields(doc(), '', organizers);
+    expect('Venue' in f.texts || 'Jusho' in f.texts || 'Tel' in f.texts || 'Pref' in f.selects).toBe(false);
   });
 });
 

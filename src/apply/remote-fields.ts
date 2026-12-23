@@ -10,7 +10,13 @@ export type RemoteFields = {
   judges: number[];
 };
 
-export function buildRemoteFields(doc: RemoteDoc, mail: string): RemoteFields {
+/** 主催者名・主催者住所・店舗TEL の欄に入れる情報（remote-organizers.json）。organizer = ドキュメントの「主催者」 */
+export type Organizer = { organizer: string; name: string; pref: number; address: string; tel: string };
+
+export function buildRemoteFields(doc: RemoteDoc, mail: string, organizers: Organizer[] = []): RemoteFields {
+  const info = organizers.find((o) => o.organizer === doc.organizer);
+  const name = doc.venue || info?.name;
+  const tel = doc.tel || info?.tel;
   return {
     texts: {
       EventName: doc.eventName,
@@ -21,9 +27,10 @@ export function buildRemoteFields(doc: RemoteDoc, mail: string): RemoteFields {
       EntryLimit: doc.entryLimit.date,
       DeckStart: doc.deckStart.date,
       DeckLimit: doc.deckLimit.date,
-      // 画面では「主催者名」「店舗TEL」で、店舗の情報が初めから入っている。ドキュメントが空欄なら消さずに残す
-      ...(doc.venue ? { Venue: doc.venue } : {}),
-      ...(doc.tel ? { Tel: doc.tel } : {}),
+      // 画面では「主催者名」「店舗TEL」で、店舗の情報が初めから入っている。ドキュメントにも登録にもなければ消さずに残す
+      ...(name ? { Venue: name } : {}),
+      ...(tel ? { Tel: tel } : {}),
+      ...(info ? { Jusho: info.address } : {}),
       TwitterID: doc.twitterId,
       OnlineApp: doc.onlineApp,
       OnlineURL: doc.onlineUrl,
@@ -41,6 +48,7 @@ export function buildRemoteFields(doc: RemoteDoc, mail: string): RemoteFields {
       NotesInput: '',
     },
     selects: {
+      ...(info ? { Pref: String(info.pref) } : {}),
       ReceptionHour: doc.reception.hour,
       ReceptionMinute: doc.reception.minute,
       EventStartHour: doc.start.hour,
