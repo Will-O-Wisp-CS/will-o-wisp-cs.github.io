@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-22T20:47:46.782Z",
+  "updatedAt": "2026-12-23T20:34:31.192Z",
   "events": [
     {
       "date": "2026-12-01",
@@ -261,6 +261,15 @@
       "capacity": 80,
       "start": "17:50",
       "url": "https://www.dmp-ranking.com/event.asp?ShopID=388&EventID=364&Seq=1"
+    },
+    {
+      "date": "2027-02-11",
+      "venue": "竜星のPAO秋葉原ロケット無線店",
+      "format": "オリジナル",
+      "entryType": "個人",
+      "capacity": 128,
+      "start": "10:30",
+      "url": "https://www.dmp-ranking.com/event.asp?ShopID=3579&EventID=364&Seq=1"
     },
     {
       "date": "2027-02-14",
