@@ -59,6 +59,7 @@ async function logFields(page: Page): Promise<void> {
 /** 詳細画面に入れる。入れられない項目は全部集めて最後に投げる（保存へは進まない） */
 export async function fillRemote(page: Page, fields: RemoteFields): Promise<void> {
   await logFields(page);
+  console.log('DIAG', String(await page.evaluate('SubmitCheck.toString()')).slice(0, 15000));
   const problems: string[] = [];
   const optionsOf = (name: string) =>
     page.$$eval(`select[name="${name}"] option`, (os) => os.map((o) => ({ value: (o as HTMLOptionElement).value, label: o.textContent ?? '' })));
