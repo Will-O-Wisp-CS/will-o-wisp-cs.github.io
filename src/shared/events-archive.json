@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-23T20:34:31.192Z",
+  "updatedAt": "2026-12-24T20:34:02.612Z",
   "months": [
     "2026-01",
     "2026-02",
@@ -1140,6 +1140,24 @@
       "url": "https://www.dmp-ranking.com/event.asp?ShopID=388&EventID=364&Seq=1"
     },
     {
+      "date": "2027-02-06",
+      "venue": "竜星のPAO千葉中央店",
+      "format": "オリジナル",
+      "entryType": "個人",
+      "capacity": 64,
+      "start": "10:30",
+      "url": "https://www.dmp-ranking.com/event.asp?ShopID=3746&EventID=364&Seq=1"
+    },
+    {
+      "date": "2027-02-07",
+      "venue": "竜星のPAO千葉中央店",
+      "format": "オリジナル",
+      "entryType": "個人",
+      "capacity": 64,
+      "start": "10:30",
+      "url": "https://www.dmp-ranking.com/event.asp?ShopID=3746&EventID=364&Seq=2"
+    },
+    {
       "date": "2027-02-11",
       "venue": "竜星のPAO秋葉原ロケット無線店",
       "format": "オリジナル",
@@ -1156,6 +1174,15 @@
       "capacity": 64,
       "start": "12:20",
       "url": "https://www.dmp-ranking.com/event.asp?ShopID=4407&EventID=364&Seq=1"
+    },
+    {
+      "date": "2027-02-14",
+      "venue": "TSUTAYAレイクタウン",
+      "format": "オリジナル",
+      "entryType": "個人",
+      "capacity": 64,
+      "start": "14:20",
+      "url": "https://www.dmp-ranking.com/event.asp?ShopID=4609&EventID=364&Seq=1"
     },
     {
       "date": "2027-02-20",
@@ -1192,6 +1219,15 @@
       "capacity": 104,
       "start": "17:20",
       "url": "https://www.dmp-ranking.com/event.asp?ShopID=3843&EventID=364&Seq=1"
+    },
+    {
+      "date": "2027-02-23",
+      "venue": "TSUTAYAレイクタウン",
+      "format": "オリジナル",
+      "entryType": "個人",
+      "capacity": 64,
+      "start": "14:20",
+      "url": "https://www.dmp-ranking.com/event.asp?ShopID=4609&EventID=364&Seq=2"
     },
     {
       "date": "2027-02-27",
