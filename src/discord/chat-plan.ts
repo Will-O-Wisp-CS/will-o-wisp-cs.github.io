@@ -31,6 +31,13 @@ export type ChatMessage = {
   replyToAuthorId: string | null;
 };
 
+const SUPPORTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+
+/** AI が読める画像の形式か（HEIC などを渡すと返信ごと失敗するため） */
+export function isSupportedImage(contentType: string | null | undefined): boolean {
+  return SUPPORTED_IMAGE_TYPES.includes((contentType ?? '').split(';')[0].trim().toLowerCase());
+}
+
 /** ボットへのメンションか、ボットの発言への返信なら返す。送り主がボットなら返さない */
 export function shouldReply(m: ChatMessage, botId: string): boolean {
   if (m.isBot) return false;

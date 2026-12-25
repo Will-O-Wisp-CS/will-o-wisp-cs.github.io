@@ -8,7 +8,7 @@ import { readFile } from 'node:fs/promises';
 import Anthropic from '@anthropic-ai/sdk';
 import { Client, Events, GatewayIntentBits, type Message } from 'discord.js';
 import type { ScheduleEvent } from '../shared/events.ts';
-import { buildMessages, buildSystem, type ChatMessage, HISTORY_LIMIT, MODEL, RateLimiter, replyText, shouldReply } from './chat-plan.ts';
+import { buildMessages, buildSystem, type ChatMessage, HISTORY_LIMIT, isSupportedImage, MODEL, RateLimiter, replyText, shouldReply } from './chat-plan.ts';
 
 const PERSONA_FILE = new URL('./persona.txt', import.meta.url);
 const EVENTS_FILE = new URL('../shared/events.json', import.meta.url);
@@ -20,7 +20,7 @@ function toChatMessage(m: Message): ChatMessage {
     authorName: m.member?.displayName ?? m.author.displayName ?? m.author.username,
     isBot: m.author.bot,
     content: m.content,
-    imageUrls: [...m.attachments.values()].filter((a) => a.contentType?.startsWith('image/')).map((a) => a.url),
+    imageUrls: [...m.attachments.values()].filter((a) => isSupportedImage(a.contentType)).map((a) => a.url),
     mentionIds: [...m.mentions.users.keys()],
     replyToAuthorId: m.mentions.repliedUser?.id ?? null,
   };

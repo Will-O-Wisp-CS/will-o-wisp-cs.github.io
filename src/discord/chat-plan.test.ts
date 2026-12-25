@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ScheduleEvent } from '../shared/events.ts';
-import { buildMessages, buildSystem, type ChatMessage, MAX_IMAGES, RateLimiter, replyText, shouldReply } from './chat-plan.ts';
+import { buildMessages, buildSystem, type ChatMessage, isSupportedImage, MAX_IMAGES, RateLimiter, replyText, shouldReply } from './chat-plan.ts';
 
 const BOT = 'bot';
 
@@ -121,5 +121,14 @@ describe('replyText', () => {
     const text = replyText('あ'.repeat(2500))!;
     expect(text).toHaveLength(2000);
     expect(text.endsWith('…')).toBe(true);
+  });
+});
+
+describe('isSupportedImage', () => {
+  it('AI が読める形式（JPEG・PNG・GIF・WebP）だけ', () => {
+    expect(['image/jpeg', 'image/png', 'image/gif', 'image/webp'].map(isSupportedImage)).toEqual([true, true, true, true]);
+    expect(isSupportedImage('image/heic')).toBe(false);
+    expect(isSupportedImage('video/mp4')).toBe(false);
+    expect(isSupportedImage(null)).toBe(false);
   });
 });
