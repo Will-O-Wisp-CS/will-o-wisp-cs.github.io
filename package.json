@@ -13,7 +13,8 @@
     "apply": "node src/apply/apply.ts",
     "apply-remote": "node src/apply/remote.ts",
     "discord": "node src/discord/post.ts",
-    "discord-say": "node src/discord/say.ts"
+    "discord-say": "node src/discord/say.ts",
+    "discord-chat": "node src/discord/chat.ts"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
