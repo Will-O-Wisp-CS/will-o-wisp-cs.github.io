@@ -66,10 +66,18 @@ function normalizeDate(raw: string): string {
   return short ? `${short[1].padStart(2, '0')}-${short[2].padStart(2, '0')}` : '';
 }
 
-/** 1行目を見出しとして、2列の表を Map にする */
-function pairs(csv: string): Map<string, string> {
+/** Discord のユーザー ID（17〜20桁ほどの数字）。数字の列にすると 1.23E+17 のように丸められるので、それは使わない */
+const DISCORD_ID = /^\d{15,21}$/;
+
+/**
+ * 1行目を見出しとして、2列の表を Map にする。見出しの1列目が firstHeader でなければ失敗する
+ * （タブ名がちがうと、Google は黙って最初のタブを返すため）
+ */
+function pairs(csv: string, tab: string, firstHeader: string): Map<string, string> {
+  const rows = parseCsv(csv);
+  if (clean(rows[0]?.[0]) !== firstHeader) throw new Error(`タブ「${tab}」が見つかりません（1行目の1列目は「${firstHeader}」）`);
   const map = new Map<string, string>();
-  for (const [key, value] of parseCsv(csv).slice(1)) {
+  for (const [key, value] of rows.slice(1)) {
     if (clean(key) && clean(value)) map.set(clean(key), clean(value));
   }
   return map;
@@ -81,6 +89,7 @@ export function parseJudgeSheet(tabs: { assignments: string; names: string; plac
   const dateCol = col('開催日');
   const venueCol = col('会場');
   const hjCol = col('HJ');
+  if (dateCol < 0 || venueCol < 0 || hjCol < 0) throw new Error(`タブ「${TABS.assignments}」が見つかりません（見出しは 開催日・会場・HJ・FJ…）`);
   const fjCols = header.flatMap((h, i) => (clean(h).toUpperCase().startsWith('FJ') ? [i] : []));
   const assignments = rows
     .map((r) => ({
@@ -90,7 +99,9 @@ export function parseJudgeSheet(tabs: { assignments: string; names: string; plac
       fj: fjCols.map((i) => clean(r[i])).filter(Boolean),
     }))
     .filter((a) => a.date && a.venue);
-  return { assignments, ids: pairs(tabs.names), places: pairs(tabs.places) };
+  const ids = pairs(tabs.names, TABS.names, '名前');
+  for (const [name, id] of ids) if (!DISCORD_ID.test(id)) ids.delete(name);
+  return { assignments, ids, places: pairs(tabs.places, TABS.places, '会場') };
 }
 
 /** 3つのタブを読む。失敗したら URL を含めずに投げる */

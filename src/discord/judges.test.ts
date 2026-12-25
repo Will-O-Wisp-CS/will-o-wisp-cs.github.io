@@ -6,7 +6,7 @@ const event: ScheduleEvent = { date: '2026-12-26', venue: '梅田', format: '', 
 
 const tabs = {
   assignments: '開催日,会場,HJ,FJ1,FJ2,FJ3\n12/26, 梅田 ,たなか,すずき,さとう,\n2026-12-27,梅田,たなか,,,',
-  names: '名前,Discord ID\nたなか,1\nすずき,2',
+  names: '名前,Discord ID\nたなか,100000000000000001\nすずき,100000000000000002',
   places: '会場,集合場所\n梅田,2F 入口前',
 };
 
@@ -51,8 +51,8 @@ describe('judgeNotice', () => {
 
   it('ジャッジをメンションし、集合の日時と場所を書く。ID のない人は名前だけ', () => {
     expect(judgeNotice(sheet, event, 'org')).toEqual({
-      content: '📣 ジャッジ担当\nHJ：<@1>　FJ：<@2> さとう\n集合：12/26(土) 10:30 梅田 2F 入口前\nよろしくお願いします！',
-      userIds: ['1', '2'],
+      content: '📣 ジャッジ担当\nHJ：<@100000000000000001>　FJ：<@100000000000000002> さとう\n集合：12/26(土) 10:30 梅田 2F 入口前\nよろしくお願いします！',
+      userIds: ['100000000000000001', '100000000000000002'],
     });
   });
 
@@ -72,8 +72,8 @@ describe('judgeNotice', () => {
 describe('reminderNotice', () => {
   it('前日のリマインドの文面', () => {
     expect(reminderNotice(parseJudgeSheet(tabs), event, 'org')).toEqual({
-      content: '⏰ 明日の鬼火CS、よろしくお願いします！\nHJ：<@1>　FJ：<@2> さとう\n集合：10:30 梅田 2F 入口前',
-      userIds: ['1', '2'],
+      content: '⏰ 明日の鬼火CS、よろしくお願いします！\nHJ：<@100000000000000001>　FJ：<@100000000000000002> さとう\n集合：10:30 梅田 2F 入口前',
+      userIds: ['100000000000000001', '100000000000000002'],
     });
   });
 });
@@ -89,12 +89,25 @@ describe('fetchJudgeSheet', () => {
     }) as typeof fetch;
     const sheet = await fetchJudgeSheet('https://docs.google.com/spreadsheets/d/ID/edit', fetchFn);
     expect(seen).toHaveLength(3);
-    expect(sheet.ids.get('たなか')).toBe('1');
+    expect(sheet.ids.get('たなか')).toBe('100000000000000001');
     expect(sheet.places.get('梅田')).toBe('2F 入口前');
   });
   it('読めなければ URL を含めずに失敗する', async () => {
     const fetchFn = (async () => new Response('x', { status: 403 })) as unknown as typeof fetch;
     await expect(fetchJudgeSheet('https://docs.google.com/spreadsheets/d/SECRETID/edit', fetchFn)).rejects.toThrow(/403/);
     await expect(fetchJudgeSheet('https://docs.google.com/spreadsheets/d/SECRETID/edit', fetchFn)).rejects.not.toThrow(/SECRETID/);
+  });
+});
+
+describe('parseJudgeSheet のまちがい対策', () => {
+  it('タブ名がちがって別のタブが返ってきたら、どのタブかを書いて失敗する', () => {
+    expect(() => parseJudgeSheet({ ...tabs, names: tabs.assignments })).toThrow(/名前/);
+    expect(() => parseJudgeSheet({ ...tabs, places: tabs.names })).toThrow(/会場/);
+    expect(() => parseJudgeSheet({ ...tabs, assignments: tabs.names })).toThrow(/割り当て/);
+  });
+  it('数字として丸められた Discord ID（1.23E+17 など）は使わず、名前だけ書く', () => {
+    const sheet = parseJudgeSheet({ ...tabs, names: '名前,Discord ID\nたなか,1.23456789012346E+17\nすずき,123456789012345678' });
+    expect(sheet.ids.has('たなか')).toBe(false);
+    expect(sheet.ids.get('すずき')).toBe('123456789012345678');
   });
 });

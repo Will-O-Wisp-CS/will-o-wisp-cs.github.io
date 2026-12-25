@@ -29,14 +29,30 @@ fi
 chown -R onibi:onibi "$DIR"
 sudo -u onibi bash -c "cd $DIR && npm ci --no-audit --no-fund"
 
-if [ ! -s "$ENV_FILE" ]; then
-  echo "== トークンとキーを入れます（入力した文字は画面に出ません）"
-  read -r -s -p "Discord のボットのトークン: " DISCORD_BOT_TOKEN < /dev/tty; echo
-  read -r -s -p "Anthropic の API キー: " ANTHROPIC_API_KEY < /dev/tty; echo
-  umask 077
-  printf 'DISCORD_BOT_TOKEN=%s\nANTHROPIC_API_KEY=%s\n' "$DISCORD_BOT_TOKEN" "$ANTHROPIC_API_KEY" > "$ENV_FILE"
-  chmod 600 "$ENV_FILE"
-fi
+# 設定ファイルにない項目だけ聞いて足す（入れ済みの値は変えない）。空のまま Enter なら飛ばす
+umask 077
+touch "$ENV_FILE"
+chmod 600 "$ENV_FILE"
+ask() {
+  local key="$1" label="$2" secret="$3" value
+  grep -q "^${key}=" "$ENV_FILE" && return 0
+  if [ "$secret" = yes ]; then
+    read -r -s -p "${label}（入力した文字は画面に出ません）: " value < /dev/tty; echo
+  else
+    read -r -p "${label}: " value < /dev/tty
+  fi
+  value="$(printf '%s' "$value" | tr -d '[:space:]')"
+  [ -n "$value" ] && printf '%s=%s\n' "$key" "$value" >> "$ENV_FILE"
+  return 0
+}
+echo "== 設定を入れます（入れ済みの項目は聞きません）"
+ask DISCORD_BOT_TOKEN "Discord のボットのトークン" yes
+ask ANTHROPIC_API_KEY "Anthropic の API キー" yes
+echo "-- ここからはジャッジのリマインド用（まだなら空のまま Enter）"
+ask JUDGE_SHEET_URL "ジャッジのスプレッドシートの URL" yes
+ask DISCORD_GUILD_ID "Discord のサーバー ID" no
+ask DISCORD_FORUM_ID "大会のフォーラムのチャンネル ID" no
+ask DISCORD_ORGANIZER_ID "主催者（あなた）の Discord ユーザー ID" no
 
 echo "== 常時動かす設定をします"
 cp "$DIR"/src/discord/server/onibi-chat.service "$DIR"/src/discord/server/onibi-chat-update.service "$DIR"/src/discord/server/onibi-chat-update.timer /etc/systemd/system/

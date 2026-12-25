@@ -148,6 +148,12 @@ export class Discord {
     await this.sleep(SEND_INTERVAL_MS);
   }
 
+  /** チャンネル（スレッド）の直近のメッセージ（新しい順） */
+  async recentMessages(channelId: string, limit: number): Promise<{ authorId: string; content: string }[]> {
+    const messages = (await this.request<{ author: { id: string }; content: string }[]>('GET', `/channels/${channelId}/messages?limit=${limit}`))!;
+    return messages.map((m) => ({ authorId: m.author.id, content: m.content }));
+  }
+
   /** しまわれた投稿を開き直す */
   async reopen(threadId: string): Promise<void> {
     await this.request('PATCH', `/channels/${threadId}`, { archived: false, auto_archive_duration: AUTO_ARCHIVE_MINUTES });

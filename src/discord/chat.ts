@@ -1,13 +1,17 @@
 /**
  * Discord ボットの会話（Node 専用。サーバーで常時動かす）。
  * メンション、またはボットの発言への返信に、直前の会話を読んだ Claude Haiku が返信する。
- * 環境変数: DISCORD_BOT_TOKEN、ANTHROPIC_API_KEY
+ * 前日 20:00 JST には、翌日の大会のスレッドでジャッジにリマインドする（JUDGE_SHEET_URL などがそろっているときだけ）。
+ * 環境変数: DISCORD_BOT_TOKEN、ANTHROPIC_API_KEY（リマインドは JUDGE_SHEET_URL・DISCORD_GUILD_ID・DISCORD_FORUM_ID・DISCORD_ORGANIZER_ID も）
  * 実行: npm run discord-chat（サーバーでは systemd の onibi-chat.service）
  */
 import { readFile } from 'node:fs/promises';
 import Anthropic from '@anthropic-ai/sdk';
 import { Client, Events, GatewayIntentBits, type Message } from 'discord.js';
 import type { ScheduleEvent } from '../shared/events.ts';
+import { Discord } from './discord.ts';
+import { fetchJudgeSheet, reminderNotice } from './judges.ts';
+import { alreadyReminded, reminderTargets } from './reminder.ts';
 import { buildMessages, buildSystem, type ChatMessage, HISTORY_LIMIT, isSupportedImage, MODEL, parseEvents, RateLimiter, replyText, shouldReply } from './chat-plan.ts';
 
 const PERSONA_FILE = new URL('./persona.txt', import.meta.url);
@@ -42,6 +46,52 @@ function describe(e: unknown): string {
   return String(e);
 }
 
+/** 毎分、前日のリマインドを送るべき大会がないか見る。シートの URL はログに出さない */
+function startReminders(token: string, botId: string): void {
+  const sheetUrl = process.env.JUDGE_SHEET_URL;
+  const guildId = process.env.DISCORD_GUILD_ID;
+  const forumId = process.env.DISCORD_FORUM_ID;
+  const organizerId = process.env.DISCORD_ORGANIZER_ID;
+  if (!sheetUrl || !guildId || !forumId || !organizerId) {
+    console.log('ジャッジのリマインドの設定がないので、リマインドはしません');
+    return;
+  }
+  const rest = new Discord(token);
+  const done = new Set<string>();
+  const missingLogged = new Set<string>();
+  let busy = false;
+  setInterval(async () => {
+    if (busy) return;
+    busy = true;
+    try {
+      const targets = reminderTargets(await readEvents(), new Date()).filter((e) => !done.has(e.date + e.url));
+      if (targets.length === 0) return;
+      const posts = await rest.listPosts(guildId, forumId);
+      for (const e of targets) {
+        const key = e.date + e.url;
+        const post = posts.find((p) => p.url === e.url);
+        if (!post) {
+          if (!missingLogged.has(key)) console.error(`リマインド先のスレッドが見つかりません（${e.date} ${e.venue}）`);
+          missingLogged.add(key);
+          continue;
+        }
+        if (alreadyReminded(await rest.recentMessages(post.id, 50), botId)) {
+          done.add(key);
+          continue;
+        }
+        const notice = reminderNotice(await fetchJudgeSheet(sheetUrl), e, organizerId);
+        await rest.send(post.id, notice.content, notice.userIds);
+        done.add(key);
+        console.log(`ジャッジにリマインドしました（${e.date} ${e.venue}）`);
+      }
+    } catch (e) {
+      console.error(`リマインドできませんでした（次の分にもう一度）: ${describe(e)}`);
+    } finally {
+      busy = false;
+    }
+  }, 60_000);
+}
+
 async function main(): Promise<void> {
   const missing = ['DISCORD_BOT_TOKEN', 'ANTHROPIC_API_KEY'].filter((k) => !process.env[k]);
   if (missing.length > 0) {
@@ -56,7 +106,10 @@ async function main(): Promise<void> {
     intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent],
   });
 
-  client.once(Events.ClientReady, (c) => console.log(`ログインしました: ${c.user.tag}`));
+  client.once(Events.ClientReady, (c) => {
+    console.log(`ログインしました: ${c.user.tag}`);
+    startReminders(process.env.DISCORD_BOT_TOKEN!, c.user.id);
+  });
 
   client.on(Events.MessageCreate, async (message) => {
     const botId = client.user?.id;

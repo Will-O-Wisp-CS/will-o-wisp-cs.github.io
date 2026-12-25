@@ -43,7 +43,7 @@ src/         Vite の root。HTML・ソース・テストはすべてここ
   schedule/  大会スケジュール: index.html / main.ts(DOM) / parse.ts / schedule.ts / fetch.ts(Node専用の取得スクリプト) / archive.ts(大会の記録) / csv.ts + export-csv.ts(月別 CSV 出力)
   tax/       帳簿: index.html / main.ts(ログイン・タブ) / view-*.ts(各画面) / ui.ts(画面部品) / app.ts(画面間の型) / ledger.ts(型・勘定科目) / journal.ts(入力→仕訳) / travel.ts(旅費交通費のテンプレ・往復) / busy.ts(保存中の表示) / queue.ts(保存の順番待ち) / reminder.ts(開催の取り込み・リマインド) / report.ts(決算) / judges.ts + view-judges.ts(ジャッジの割り当て) / search.ts / csv.ts / receipt.ts / format.ts / drive.ts(Google 連携) / store.ts(帳簿の読み書き) / config.ts(OAuth クライアント ID)
   apply/     公認CSサポートの自動申請（画面なし・Node 専用）: apply.ts(会場のCSの入口) / remote.ts(リモートCSの入口) / session.ts(Playwright での画面操作。両方で共用) / remote-doc.ts(ドキュメントの解釈) / remote-fields.ts(画面の値) / remote-organizers.json(主催者の名前・住所・TEL) / remote-input.ts(URL の入力) / input.ts(Run workflow の入力) / fields.ts(会場のひな形→画面の値) / menu.ts(管理画面の読み取り) / plan.ts(枠の割り当て) / summary.ts(状態表) / venues.json(会場のひな形) / overview.ts + overview.html + export-overview.ts(大会概要アーティファクトの HTML)
-  discord/   Discord の大会投稿（画面なし・Node 専用）: post.ts(入口) / say.ts(指定のメッセージへの返信。「Discord で返信」から手動実行) / run.ts(1回分の実行。投稿を先に、開き直しはあと) / plan.ts(対象の大会・開き直し・文面) / discord.ts(Discord API) / checklist.ts + checklist.txt(チェックリストの項目) / chat.ts(会話のボット。常時動かす) / chat-plan.ts(反応するか・回数制限・AI に渡す中身) / persona.txt(ボットのキャラ) / server/(サーバーの準備・systemd・毎日の更新)
+  discord/   Discord の大会投稿（画面なし・Node 専用）: post.ts(入口) / say.ts(指定のメッセージへの返信。「Discord で返信」から手動実行) / run.ts(1回分の実行。投稿を先に、開き直しはあと) / plan.ts(対象の大会・開き直し・文面) / discord.ts(Discord API) / checklist.ts + checklist.txt(チェックリストの項目) / judges.ts(ジャッジのスプレッドシートとメンションの文面) / reminder.ts(前日のリマインドの対象) / chat.ts(会話のボット。常時動かす) / chat-plan.ts(反応するか・回数制限・AI に渡す中身) / persona.txt(ボットのキャラ) / server/(サーバーの準備・systemd・毎日の更新)
   shared/    全ページ共通: dom.ts(el, card) / calendar.ts(祝日) / csv.ts(BOM 付き CSV) / menu.ts(ハンバーガーメニュー) / entryLink.ts / parse.ts(ParseResult) / events.ts(ScheduleEvent, 次の開催日) / events.json(大会スケジュールの取得結果) / events-archive.json(大会の記録。過去の月も含む) / style.css
 ルート直下のファイル   package.json, package-lock.json, tsconfig.json, vite.config.ts, .gitignore のみ
 ```
@@ -128,7 +128,9 @@ src/         Vite の root。HTML・ソース・テストはすべてここ
 - 手動実行の「この日の分だけ」（`only_date`）で、1日分だけ試しに立てられる（開き直しはしない）
 - `checklist.txt` を直しても、立て済みの投稿は変えない
 - `.github/workflows/discord-say.yml`（「Discord で返信」、手動のみ）で、メッセージ ID と文を入れるとボットがそのメッセージに返信する（チャンネル ID は空欄ならテキストチャンネルから探す）
-- 設定は Secrets の `DISCORD_BOT_TOKEN`、Variables の `DISCORD_GUILD_ID`・`DISCORD_FORUM_ID`。トークンはログに出さない
+- ジャッジへのメンション（詳細は docs/superpowers/specs/2026-12-26-discord-judge-mention-design.md）：割り当てはジャッジ専用の Google スプレッドシート（リンクを知っている全員が閲覧可。帳簿とは別）のタブ「割り当て」（開催日・会場・HJ・FJ…）「名前」（名前・Discord ID）「会場」（会場・集合場所）。スレッドを立てるとき、チェックリストのあとに担当・集合の日時と場所をメンションする。割り当てがなければ「ジャッジ未定」、シートが読めなければその旨で主催者（`DISCORD_ORGANIZER_ID`）を呼ぶ。通知は `allowed_mentions` で文面に出す人だけ
+- 前日のリマインドはサーバーの会話のボット（`chat.ts`）が JST 20:00〜23:59 に翌日の大会のスレッドへ1回送る。送り済みはスレッドのボットの「⏰ 明日の鬼火CS」で判定する
+- 設定は Secrets の `DISCORD_BOT_TOKEN`・`JUDGE_SHEET_URL`、Variables の `DISCORD_GUILD_ID`・`DISCORD_FORUM_ID`・`DISCORD_ORGANIZER_ID`。トークンとシートの URL はログに出さない
 
 ### Discord ボットの会話（詳細は docs/superpowers/specs/2026-12-25-discord-chat-design.md、準備は 2026-12-25-discord-chat-setup.md）
 - Google Cloud の e2-micro（無料枠）で `src/discord/chat.ts` を systemd（`onibi-chat.service`）で常時動かす。GitHub Actions では動かさない

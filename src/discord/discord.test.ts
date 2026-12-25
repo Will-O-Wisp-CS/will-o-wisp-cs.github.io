@@ -140,4 +140,10 @@ describe('Discord', () => {
     expect(calls[0].body).toEqual({ content: 'HJ：<@1>', allowed_mentions: { parse: [], users: ['1'] } });
     expect(calls[1].body).toEqual({ content: '⬜ ツイート' });
   });
+
+  it('直近のメッセージを、送り主と本文にして返す', async () => {
+    const { discord, calls } = stub(() => ({ status: 200, body: [{ author: { id: 'bot' }, content: 'やあ' }] }));
+    expect(await discord.recentMessages('c', 50)).toEqual([{ authorId: 'bot', content: 'やあ' }]);
+    expect(calls[0]).toMatchObject({ method: 'GET', url: 'https://discord.com/api/v10/channels/c/messages?limit=50' });
+  });
 });
