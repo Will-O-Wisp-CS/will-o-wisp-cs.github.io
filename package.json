@@ -16,7 +16,9 @@
     "discord-say": "node src/discord/say.ts"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@types/node": "^22.20.4",
+    "discord.js": "^14.29.0",
     "playwright": "^1.65.1",
     "typescript": "^7.0.2",
     "vite": "^8.3.1",
