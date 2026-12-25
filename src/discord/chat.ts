@@ -8,7 +8,7 @@ import { readFile } from 'node:fs/promises';
 import Anthropic from '@anthropic-ai/sdk';
 import { Client, Events, GatewayIntentBits, type Message } from 'discord.js';
 import type { ScheduleEvent } from '../shared/events.ts';
-import { buildMessages, buildSystem, type ChatMessage, HISTORY_LIMIT, isSupportedImage, MODEL, RateLimiter, replyText, shouldReply } from './chat-plan.ts';
+import { buildMessages, buildSystem, type ChatMessage, HISTORY_LIMIT, isSupportedImage, MODEL, parseEvents, RateLimiter, replyText, shouldReply } from './chat-plan.ts';
 
 const PERSONA_FILE = new URL('./persona.txt', import.meta.url);
 const EVENTS_FILE = new URL('../shared/events.json', import.meta.url);
@@ -28,7 +28,7 @@ function toChatMessage(m: Message): ChatMessage {
 
 async function readEvents(): Promise<ScheduleEvent[]> {
   try {
-    return JSON.parse(await readFile(EVENTS_FILE, 'utf8')) as ScheduleEvent[];
+    return parseEvents(await readFile(EVENTS_FILE, 'utf8'));
   } catch {
     console.error('events.json を読めませんでした（大会の情報なしで返します）');
     return [];

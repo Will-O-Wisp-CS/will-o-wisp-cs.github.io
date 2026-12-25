@@ -82,6 +82,16 @@ export class RateLimiter {
   }
 }
 
+/** events.json（{ updatedAt, events: [...] }）の中身から大会の一覧を取り出す。形が違う・読めないときは空 */
+export function parseEvents(text: string): ScheduleEvent[] {
+  try {
+    const data = JSON.parse(text) as { events?: unknown };
+    return Array.isArray(data.events) ? (data.events as ScheduleEvent[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 /** AI へのシステムの指示：キャラ・今日の日付・今日以降の大会 */
 export function buildSystem(persona: string, events: ScheduleEvent[], now: Date): string {
   const today = jstDate(now);

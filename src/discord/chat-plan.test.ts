@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ScheduleEvent } from '../shared/events.ts';
-import { buildMessages, buildSystem, type ChatMessage, isSupportedImage, MAX_IMAGES, RateLimiter, replyText, shouldReply } from './chat-plan.ts';
+import { buildMessages, buildSystem, type ChatMessage, isSupportedImage, MAX_IMAGES, parseEvents, RateLimiter, replyText, shouldReply } from './chat-plan.ts';
 
 const BOT = 'bot';
 
@@ -130,5 +130,16 @@ describe('isSupportedImage', () => {
     expect(isSupportedImage('image/heic')).toBe(false);
     expect(isSupportedImage('video/mp4')).toBe(false);
     expect(isSupportedImage(null)).toBe(false);
+  });
+});
+
+describe('parseEvents', () => {
+  it('events.json の { events: [...] } から大会の一覧を取り出す', () => {
+    const text = JSON.stringify({ updatedAt: '2026-12-24T20:34:02.612Z', events: [{ date: '2026-12-26', venue: '梅田' }] });
+    expect(parseEvents(text)).toEqual([{ date: '2026-12-26', venue: '梅田' }]);
+  });
+  it('形が違う・読めないときは空', () => {
+    expect(parseEvents('{"updatedAt":"x"}')).toEqual([]);
+    expect(parseEvents('こわれた')).toEqual([]);
   });
 });
