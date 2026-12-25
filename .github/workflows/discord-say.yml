@@ -1,0 +1,38 @@
+# ボットに、指定したメッセージへ返信させる（手動実行のみ）。
+# メッセージ ID は Discord の開発者モードで、メッセージを右クリック（スマホは長押し）→「メッセージIDをコピー」。
+name: Discord で返信
+
+on:
+  workflow_dispatch:
+    inputs:
+      message_id:
+        description: 返信先のメッセージ ID
+        type: string
+        required: true
+      text:
+        description: 送る文
+        type: string
+        required: true
+      channel_id:
+        description: チャンネル ID（空欄ならボットが探す）
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  say:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run discord-say
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_GUILD_ID: ${{ vars.DISCORD_GUILD_ID }}
+          INPUT_MESSAGE_ID: ${{ inputs.message_id }}
+          INPUT_TEXT: ${{ inputs.text }}
+          INPUT_CHANNEL_ID: ${{ inputs.channel_id }}

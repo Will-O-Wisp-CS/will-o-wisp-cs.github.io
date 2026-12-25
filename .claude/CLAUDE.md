@@ -42,7 +42,7 @@ src/         Vite の root。HTML・ソース・テストはすべてここ
   schedule/  大会スケジュール: index.html / main.ts(DOM) / parse.ts / schedule.ts / fetch.ts(Node専用の取得スクリプト) / archive.ts(大会の記録) / csv.ts + export-csv.ts(月別 CSV 出力)
   tax/       帳簿: index.html / main.ts(ログイン・タブ) / view-*.ts(各画面) / ui.ts(画面部品) / app.ts(画面間の型) / ledger.ts(型・勘定科目) / journal.ts(入力→仕訳) / travel.ts(旅費交通費のテンプレ・往復) / busy.ts(保存中の表示) / queue.ts(保存の順番待ち) / reminder.ts(開催の取り込み・リマインド) / report.ts(決算) / judges.ts + view-judges.ts(ジャッジの割り当て) / search.ts / csv.ts / receipt.ts / format.ts / drive.ts(Google 連携) / store.ts(帳簿の読み書き) / config.ts(OAuth クライアント ID)
   apply/     公認CSサポートの自動申請（画面なし・Node 専用）: apply.ts(会場のCSの入口) / remote.ts(リモートCSの入口) / session.ts(Playwright での画面操作。両方で共用) / remote-doc.ts(ドキュメントの解釈) / remote-fields.ts(画面の値) / remote-organizers.json(主催者の名前・住所・TEL) / remote-input.ts(URL の入力) / input.ts(Run workflow の入力) / fields.ts(会場のひな形→画面の値) / menu.ts(管理画面の読み取り) / plan.ts(枠の割り当て) / summary.ts(状態表) / venues.json(会場のひな形) / overview.ts + overview.html + export-overview.ts(大会概要アーティファクトの HTML)
-  discord/   Discord の大会投稿（画面なし・Node 専用）: post.ts(入口) / run.ts(1回分の実行。投稿を先に、開き直しはあと) / plan.ts(対象の大会・開き直し・文面) / discord.ts(Discord API) / checklist.ts + checklist.txt(チェックリストの項目)
+  discord/   Discord の大会投稿（画面なし・Node 専用）: post.ts(入口) / say.ts(指定のメッセージへの返信。「Discord で返信」から手動実行) / run.ts(1回分の実行。投稿を先に、開き直しはあと) / plan.ts(対象の大会・開き直し・文面) / discord.ts(Discord API) / checklist.ts + checklist.txt(チェックリストの項目)
   shared/    全ページ共通: dom.ts(el, card) / calendar.ts(祝日) / csv.ts(BOM 付き CSV) / menu.ts(ハンバーガーメニュー) / entryLink.ts / parse.ts(ParseResult) / events.ts(ScheduleEvent, 次の開催日) / events.json(大会スケジュールの取得結果) / events-archive.json(大会の記録。過去の月も含む) / style.css
 ルート直下のファイル   package.json, package-lock.json, tsconfig.json, vite.config.ts, .gitignore のみ
 ```
@@ -126,4 +126,5 @@ src/         Vite の root。HTML・ソース・テストはすべてここ
 - 投稿のタイトルは `12/20(日) 集合 12:30 梅田`（集合＝受付開始の10分前、TSUTAYAレイクタウンだけ30分前（`plan.ts` の `GATHER_BEFORE_RECEPTION_BY_VENUE`）。大会名「鬼火CS in」は付けない）。最初のメッセージに集合・受付・開始・定員・大会詳細
 - 手動実行の「この日の分だけ」（`only_date`）で、1日分だけ試しに立てられる（開き直しはしない）
 - `checklist.txt` を直しても、立て済みの投稿は変えない
+- `.github/workflows/discord-say.yml`（「Discord で返信」、手動のみ）で、メッセージ ID と文を入れるとボットがそのメッセージに返信する（チャンネル ID は空欄ならテキストチャンネルから探す）
 - 設定は Secrets の `DISCORD_BOT_TOKEN`、Variables の `DISCORD_GUILD_ID`・`DISCORD_FORUM_ID`。トークンはログに出さない

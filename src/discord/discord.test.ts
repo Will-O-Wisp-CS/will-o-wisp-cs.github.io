@@ -108,4 +108,28 @@ describe('Discord', () => {
     expect((error as Error).message).toContain('403');
     expect((error as Error).message).not.toContain('SECRET-TOKEN');
   });
+
+  it('メッセージ ID から、そのメッセージがあるテキストチャンネルを探す', async () => {
+    const { discord } = stub(({ url }) => {
+      if (url.endsWith('/guilds/g/channels'))
+        return { status: 200, body: [{ id: 'voice', type: 2 }, { id: 'c1', type: 0 }, { id: 'c2', type: 0 }, { id: 'news', type: 5 }] };
+      if (url.endsWith('/channels/c2/messages/m1')) return { status: 200, body: { id: 'm1' } };
+      return { status: 404, body: { message: 'Unknown Message' } };
+    });
+    expect(await discord.findMessageChannel('g', 'm1')).toBe('c2');
+  });
+
+  it('見つからなければ null', async () => {
+    const { discord } = stub(({ url }) =>
+      url.endsWith('/guilds/g/channels') ? { status: 200, body: [{ id: 'c1', type: 0 }] } : { status: 404, body: {} },
+    );
+    expect(await discord.findMessageChannel('g', 'm1')).toBeNull();
+  });
+
+  it('返信は message_reference 付きで送る', async () => {
+    const { discord, calls } = stub(() => ({ status: 200, body: {} }));
+    await discord.reply('c2', 'm1', 'ええ');
+    expect(calls[0]).toMatchObject({ method: 'POST', url: 'https://discord.com/api/v10/channels/c2/messages' });
+    expect(calls[0].body).toEqual({ content: 'ええ', message_reference: { message_id: 'm1' } });
+  });
 });

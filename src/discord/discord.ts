@@ -151,4 +151,19 @@ export class Discord {
   async reopen(threadId: string): Promise<void> {
     await this.request('PATCH', `/channels/${threadId}`, { archived: false, auto_archive_duration: AUTO_ARCHIVE_MINUTES });
   }
+
+  /** メッセージ ID から、そのメッセージがあるテキストチャンネル（通常・アナウンス）を探す。見つからなければ null */
+  async findMessageChannel(guildId: string, messageId: string): Promise<string | null> {
+    const channels = (await this.request<{ id: string; type: number }[]>('GET', `/guilds/${guildId}/channels`))!;
+    for (const channel of channels.filter((c) => c.type === 0 || c.type === 5)) {
+      const message = await this.request('GET', `/channels/${channel.id}/messages/${messageId}`, undefined, true).catch(() => null);
+      if (message) return channel.id;
+    }
+    return null;
+  }
+
+  /** メッセージに返信する */
+  async reply(channelId: string, messageId: string, content: string): Promise<void> {
+    await this.request('POST', `/channels/${channelId}/messages`, { content, message_reference: { message_id: messageId } });
+  }
 }
