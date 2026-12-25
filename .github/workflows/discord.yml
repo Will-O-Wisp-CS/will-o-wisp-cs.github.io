@@ -39,6 +39,9 @@ jobs:
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
           DISCORD_GUILD_ID: ${{ vars.DISCORD_GUILD_ID }}
           DISCORD_FORUM_ID: ${{ vars.DISCORD_FORUM_ID }}
+          # ジャッジのスプレッドシート（URL は秘密）と、未定のときに呼ぶ主催者
+          JUDGE_SHEET_URL: ${{ secrets.JUDGE_SHEET_URL }}
+          DISCORD_ORGANIZER_ID: ${{ vars.DISCORD_ORGANIZER_ID }}
           # 定時実行には入力がなく空になるので、本当に投稿する
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
           INPUT_ONLY_DATE: ${{ inputs.only_date }}

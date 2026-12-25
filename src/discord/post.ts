@@ -8,6 +8,7 @@ import { appendFile, readFile } from 'node:fs/promises';
 import type { ScheduleEvent } from '../shared/events.ts';
 import { checklistMessages } from './checklist.ts';
 import { Discord } from './discord.ts';
+import { fetchJudgeSheet, judgeNotice, type JudgeSheet } from './judges.ts';
 import { run } from './run.ts';
 
 const REQUIRED_ENV = ['DISCORD_BOT_TOKEN', 'DISCORD_GUILD_ID', 'DISCORD_FORUM_ID'] as const;
@@ -33,6 +34,20 @@ async function main(): Promise<void> {
   const { events } = JSON.parse(await readFile(new URL('../shared/events.json', import.meta.url), 'utf8')) as { events: ScheduleEvent[] };
   const messages = checklistMessages(await readFile(new URL('./checklist.txt', import.meta.url), 'utf8'));
 
+  // ジャッジのスプレッドシート（設定がなければジャッジへの連絡はしない）。URL はログに出さない
+  const sheetUrl = process.env.JUDGE_SHEET_URL;
+  const organizerId = process.env.DISCORD_ORGANIZER_ID ?? '';
+  let sheet: JudgeSheet | null = null;
+  let sheetError: string | null = null;
+  if (sheetUrl) {
+    try {
+      sheet = await fetchJudgeSheet(sheetUrl);
+    } catch (e) {
+      sheetError = e instanceof Error ? e.message : String(e);
+    }
+  }
+  if (sheetUrl && !organizerId) console.error('DISCORD_ORGANIZER_ID がないので、未定・失敗のときに主催者を呼べません');
+
   const result = await run(
     new Discord(process.env.DISCORD_BOT_TOKEN!),
     {
@@ -42,6 +57,7 @@ async function main(): Promise<void> {
       now: new Date(),
       log: (line) => console.log(line),
       onlyDate: onlyDate(process.env.INPUT_ONLY_DATE),
+      notice: sheetUrl ? (e) => judgeNotice(sheet, e, organizerId) : undefined,
     },
     events,
     messages,
@@ -49,9 +65,10 @@ async function main(): Promise<void> {
 
   const summary = `${dryRun ? '[確認だけ] ' : ''}立てた投稿 ${result.created}件 / 開き直した投稿 ${result.reopened}件`;
   console.log(summary);
-  for (const error of result.errors) console.error(error);
-  if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, [summary, ...result.errors].join('\n') + '\n');
-  if (result.errors.length > 0) process.exit(1);
+  const errors = sheetError ? [sheetError, ...result.errors] : result.errors;
+  for (const error of errors) console.error(error);
+  if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, [summary, ...errors].join('\n') + '\n');
+  if (errors.length > 0) process.exit(1);
 }
 
 main().catch((e: unknown) => {

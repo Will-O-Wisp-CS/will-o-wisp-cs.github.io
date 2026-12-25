@@ -132,4 +132,12 @@ describe('Discord', () => {
     expect(calls[0]).toMatchObject({ method: 'POST', url: 'https://discord.com/api/v10/channels/c2/messages' });
     expect(calls[0].body).toEqual({ content: 'ええ', message_reference: { message_id: 'm1' } });
   });
+
+  it('userIds を渡すと、その人だけ通知する', async () => {
+    const { discord, calls } = stub(() => ({ status: 200, body: {} }));
+    await discord.send('t1', 'HJ：<@1>', ['1']);
+    await discord.send('t1', '⬜ ツイート');
+    expect(calls[0].body).toEqual({ content: 'HJ：<@1>', allowed_mentions: { parse: [], users: ['1'] } });
+    expect(calls[1].body).toEqual({ content: '⬜ ツイート' });
+  });
 });

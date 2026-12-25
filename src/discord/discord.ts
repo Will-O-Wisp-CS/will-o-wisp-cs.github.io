@@ -141,9 +141,10 @@ export class Discord {
     return thread!.id;
   }
 
-  /** 投稿の中にメッセージを送る */
-  async send(threadId: string, content: string): Promise<void> {
-    await this.request('POST', `/channels/${threadId}/messages`, { content });
+  /** 投稿の中にメッセージを送る。userIds を渡すと、その人だけに通知する */
+  async send(threadId: string, content: string, userIds?: string[]): Promise<void> {
+    const body = userIds ? { content, allowed_mentions: { parse: [], users: userIds } } : { content };
+    await this.request('POST', `/channels/${threadId}/messages`, body);
     await this.sleep(SEND_INTERVAL_MS);
   }
 

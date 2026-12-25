@@ -54,7 +54,8 @@ function minutesBefore(time: string, minutes: number): string {
 }
 
 const receptionTime = (e: ScheduleEvent) => minutesBefore(e.start, RECEPTION_BEFORE_START_MIN);
-const gatherTime = (e: ScheduleEvent) =>
+/** 集合時刻（受付開始の10分前。会場によって変わる） */
+export const gatherTime = (e: ScheduleEvent): string =>
   minutesBefore(receptionTime(e), GATHER_BEFORE_RECEPTION_BY_VENUE[e.venue] ?? GATHER_BEFORE_RECEPTION_MIN);
 
 /** 投稿のタイトル '12/20(日) 集合 12:30 梅田'（全部鬼火CSなので大会名は付けない） */

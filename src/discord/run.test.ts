@@ -19,7 +19,7 @@ function fakeClient(posts: ForumPost[], failReopen = false) {
     identify: async () => void log.push('identify'),
     listPosts: async () => posts,
     createPost: async (_forum, title) => (log.push(`create ${title}`), 'new'),
-    send: async (_thread, content) => void log.push(`send ${content}`),
+    send: async (_thread, content, userIds) => void log.push(`send ${content}${userIds ? ` [${userIds.join(',')}]` : ''}`),
     reopen: async (id) => {
       if (failReopen) throw new Error('Discord API PATCH /channels/x: 403');
       log.push(`reopen ${id}`);
@@ -58,5 +58,28 @@ describe('run', () => {
     const result = await run(client, { forumId: 'f', guildId: 'g', dryRun: true, now, log: () => {} }, [ev('2026-12-20', 'U1'), ev('2026-12-21', 'U2')], ['⬜ ツイート']);
     expect(log).toEqual([]);
     expect(result).toEqual({ created: 1, reopened: 1, errors: [] });
+  });
+
+  it('notice を渡すと、チェックリストのあとにジャッジへのメンションを送る', async () => {
+    const { client, log } = fakeClient([]);
+    await run(
+      client,
+      { forumId: 'f', guildId: 'g', dryRun: false, now, log: () => {}, notice: () => ({ content: 'HJ：<@1>', userIds: ['1'] }) },
+      [ev('2026-12-21', 'U2')],
+      ['⬜ ツイート'],
+    );
+    expect(log.slice(-2)).toEqual(['send ⬜ ツイート', 'send HJ：<@1> [1]']);
+  });
+
+  it('確認だけなら、メンションの文面をログに出す', async () => {
+    const { client } = fakeClient([]);
+    const lines: string[] = [];
+    await run(
+      client,
+      { forumId: 'f', guildId: 'g', dryRun: true, now, log: (l) => lines.push(l), notice: () => ({ content: 'HJ：<@1>', userIds: ['1'] }) },
+      [ev('2026-12-21', 'U2')],
+      ['⬜ ツイート'],
+    );
+    expect(lines).toContain('  HJ：<@1>');
   });
 });

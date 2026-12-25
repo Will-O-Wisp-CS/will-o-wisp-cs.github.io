@@ -5,6 +5,7 @@
  */
 import type { ScheduleEvent } from '../shared/events.ts';
 import type { Discord } from './discord.ts';
+import type { Notice } from './judges.ts';
 import { postsToCreate, postsToReopen, postTitle, starterMessage } from './plan.ts';
 
 export type PostingClient = Pick<Discord, 'identify' | 'listPosts' | 'createPost' | 'send' | 'reopen'>;
@@ -17,12 +18,14 @@ export type RunOptions = {
   log: (line: string) => void;
   /** 'YYYY-MM-DD' を入れると、その開催日の大会だけを立てる（試し用。開き直しはしない） */
   onlyDate?: string;
+  /** スレッドを立てたあと、チェックリストのあとに送るジャッジへの連絡（なければ送らない） */
+  notice?: (e: ScheduleEvent) => Notice | null;
 };
 
 export type RunResult = { created: number; reopened: number; errors: string[] };
 
 export async function run(client: PostingClient, options: RunOptions, events: ScheduleEvent[], messages: string[]): Promise<RunResult> {
-  const { guildId, forumId, dryRun, now, log, onlyDate } = options;
+  const { guildId, forumId, dryRun, now, log, onlyDate, notice } = options;
   const label = dryRun ? '[確認だけ] ' : '';
   if (!dryRun) await client.identify();
   const posts = await client.listPosts(guildId, forumId);
@@ -32,13 +35,16 @@ export async function run(client: PostingClient, options: RunOptions, events: Sc
   for (const event of toCreate) {
     const title = postTitle(event);
     log(`${label}投稿を立てる: ${title}`);
+    const judge = notice?.(event) ?? null;
     if (dryRun) {
       for (const message of messages) log(`  ${message}`);
+      if (judge) for (const line of judge.content.split('\n')) log(`  ${line}`);
       continue;
     }
     try {
       const threadId = await client.createPost(forumId, title, starterMessage(event));
       for (const message of messages) await client.send(threadId, message);
+      if (judge) await client.send(threadId, judge.content, judge.userIds);
     } catch (e) {
       log(`「${title}」の途中で止まりました。欠けた投稿を消してから、もう一度実行してください。`);
       throw e;
