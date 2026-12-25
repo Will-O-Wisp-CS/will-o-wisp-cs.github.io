@@ -1,0 +1,6 @@
+[Unit]
+Description=Update the Discord chat bot from GitHub
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/onibi/src/discord/server/update.sh

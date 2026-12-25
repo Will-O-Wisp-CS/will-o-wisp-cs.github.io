@@ -1,0 +1,15 @@
+[Unit]
+Description=Discord bot chat replies (onibi CS)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=onibi
+WorkingDirectory=/opt/onibi
+EnvironmentFile=/etc/onibi-chat.env
+ExecStart=/usr/bin/node src/discord/chat.ts
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

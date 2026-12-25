@@ -23,6 +23,7 @@ npm run export-csv -- 2026-10 <出力先.csv>   # 指定月の大会を「開催
 npm run apply   # 公認CSサポートの申請（Node 専用。普段は GitHub Actions の「大会を申請」から実行）
 npm run apply-remote   # リモートCSの申請（Node 専用。GitHub Actions の「リモートCSを申請」から実行）
 npm run discord # Discord のフォーラムに大会ごとの投稿とチェックリスト（Node 専用。普段は GitHub Actions の「Discord に大会の投稿」が毎日実行）
+npm run discord-chat   # メンションに AI（Claude Haiku）で返信するボット（Node 専用。常時動かす。普段は Google Cloud のサーバーの systemd が実行）
 ```
 
 `main` への push で `.github/workflows/deploy.yml` が test → build → Pages デプロイを行う。
@@ -42,7 +43,7 @@ src/         Vite の root。HTML・ソース・テストはすべてここ
   schedule/  大会スケジュール: index.html / main.ts(DOM) / parse.ts / schedule.ts / fetch.ts(Node専用の取得スクリプト) / archive.ts(大会の記録) / csv.ts + export-csv.ts(月別 CSV 出力)
   tax/       帳簿: index.html / main.ts(ログイン・タブ) / view-*.ts(各画面) / ui.ts(画面部品) / app.ts(画面間の型) / ledger.ts(型・勘定科目) / journal.ts(入力→仕訳) / travel.ts(旅費交通費のテンプレ・往復) / busy.ts(保存中の表示) / queue.ts(保存の順番待ち) / reminder.ts(開催の取り込み・リマインド) / report.ts(決算) / judges.ts + view-judges.ts(ジャッジの割り当て) / search.ts / csv.ts / receipt.ts / format.ts / drive.ts(Google 連携) / store.ts(帳簿の読み書き) / config.ts(OAuth クライアント ID)
   apply/     公認CSサポートの自動申請（画面なし・Node 専用）: apply.ts(会場のCSの入口) / remote.ts(リモートCSの入口) / session.ts(Playwright での画面操作。両方で共用) / remote-doc.ts(ドキュメントの解釈) / remote-fields.ts(画面の値) / remote-organizers.json(主催者の名前・住所・TEL) / remote-input.ts(URL の入力) / input.ts(Run workflow の入力) / fields.ts(会場のひな形→画面の値) / menu.ts(管理画面の読み取り) / plan.ts(枠の割り当て) / summary.ts(状態表) / venues.json(会場のひな形) / overview.ts + overview.html + export-overview.ts(大会概要アーティファクトの HTML)
-  discord/   Discord の大会投稿（画面なし・Node 専用）: post.ts(入口) / say.ts(指定のメッセージへの返信。「Discord で返信」から手動実行) / run.ts(1回分の実行。投稿を先に、開き直しはあと) / plan.ts(対象の大会・開き直し・文面) / discord.ts(Discord API) / checklist.ts + checklist.txt(チェックリストの項目)
+  discord/   Discord の大会投稿（画面なし・Node 専用）: post.ts(入口) / say.ts(指定のメッセージへの返信。「Discord で返信」から手動実行) / run.ts(1回分の実行。投稿を先に、開き直しはあと) / plan.ts(対象の大会・開き直し・文面) / discord.ts(Discord API) / checklist.ts + checklist.txt(チェックリストの項目) / chat.ts(会話のボット。常時動かす) / chat-plan.ts(反応するか・回数制限・AI に渡す中身) / persona.txt(ボットのキャラ) / server/(サーバーの準備・systemd・毎日の更新)
   shared/    全ページ共通: dom.ts(el, card) / calendar.ts(祝日) / csv.ts(BOM 付き CSV) / menu.ts(ハンバーガーメニュー) / entryLink.ts / parse.ts(ParseResult) / events.ts(ScheduleEvent, 次の開催日) / events.json(大会スケジュールの取得結果) / events-archive.json(大会の記録。過去の月も含む) / style.css
 ルート直下のファイル   package.json, package-lock.json, tsconfig.json, vite.config.ts, .gitignore のみ
 ```
@@ -128,3 +129,12 @@ src/         Vite の root。HTML・ソース・テストはすべてここ
 - `checklist.txt` を直しても、立て済みの投稿は変えない
 - `.github/workflows/discord-say.yml`（「Discord で返信」、手動のみ）で、メッセージ ID と文を入れるとボットがそのメッセージに返信する（チャンネル ID は空欄ならテキストチャンネルから探す）
 - 設定は Secrets の `DISCORD_BOT_TOKEN`、Variables の `DISCORD_GUILD_ID`・`DISCORD_FORUM_ID`。トークンはログに出さない
+
+### Discord ボットの会話（詳細は docs/superpowers/specs/2026-12-25-discord-chat-design.md、準備は 2026-12-25-discord-chat-setup.md）
+- Google Cloud の e2-micro（無料枠）で `src/discord/chat.ts` を systemd（`onibi-chat.service`）で常時動かす。GitHub Actions では動かさない
+- ボットへのメンション、またはボットの発言への返信に反応し、直前20件の会話と画像（新しい方から5枚まで）を読んで `claude-haiku-5-5`（effort low、max_tokens 1000）で返信する。ボットの発言には反応しない
+- 大会スケジュール（`events.json` の今日以降）を AI に渡す。キャラは `persona.txt`
+- 回数制限は1人1分3回・全体で1日200回（JST）。超えたら黙る。AI が断ったとき・エラーのときも返さずログだけ
+- 返信で人を呼ばない（`allowedMentions: { parse: [], repliedUser: true }`）。会話は保存しない
+- トークン・API キーはサーバーの `/etc/onibi-chat.env`（root のみ）。リポジトリ・ログに出さない
+- サーバーは毎日 4:17 JST に main を取り込み、変わっていればボットを入れ替える（`onibi-chat-update.timer`）
