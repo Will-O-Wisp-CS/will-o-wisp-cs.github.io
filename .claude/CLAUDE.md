@@ -32,7 +32,7 @@ npm run discord-chat   # メンションに AI（Claude Haiku）で返信する�
 ## フォルダ構成
 
 ```
-.claude/     CLAUDE.md（このファイル）、launch.json（開発サーバー設定。git 管理外）、skills/cs-schedule-csv（月別大会一覧 CSV のスキル）、skills/cs-schedule-poster（月の開催スケジュール画像のスキル。month.ts・poster.py・key-visual.jpg 入り）、skills/venue-overview（大会概要の更新。venues.json とアーティファクトの同期）
+.claude/     CLAUDE.md（このファイル）、launch.json（開発サーバー設定。git 管理外）、skills/cs-schedule-csv（月別大会一覧 CSV のスキル）、skills/cs-schedule-poster（月の開催スケジュール画像のスキル。month.ts・poster.py・key-visual.jpg 入り）、skills/venue-overview（大会概要の更新。venues.json とアーティファクトの同期）、skills/judge-assign（スクリーンショットからジャッジの割り当てをスプレッドシートに書き込む）
 .github/     GitHub Actions（Pages デプロイ）
 docs/superpowers/specs, plans   設計書と実装計画
 src/         Vite の root。HTML・ソース・テストはすべてここ
@@ -129,6 +129,7 @@ src/         Vite の root。HTML・ソース・テストはすべてここ
 - `checklist.txt` を直しても、立て済みの投稿は変えない
 - `.github/workflows/discord-say.yml`（「Discord で返信」、手動のみ）で、メッセージ ID と文を入れるとボットがそのメッセージに返信する（チャンネル ID は空欄ならテキストチャンネルから探す）
 - ジャッジへのメンション（詳細は docs/superpowers/specs/2026-12-26-discord-judge-mention-design.md）：割り当てはジャッジ専用の Google スプレッドシート（リンクを知っている全員が閲覧可。帳簿とは別）のタブ「割り当て」（開催日・会場・HJ・FJ…）「名前」（名前・Discord ID）「会場」（会場・集合場所）。スレッドを立てるとき、チェックリストのあとに担当・集合の日時と場所をメンションする。割り当てがなければ「ジャッジ未定」、シートが読めなければその旨で主催者（`DISCORD_ORGANIZER_ID`）を呼ぶ。通知は `allowed_mentions` で文面に出す人だけ
+- ジャッジの割り当ては `judge-assign` スキルで、Discord のスクリーンショットから Google ドライブの「鬼火CS ジャッジ割り当て」に書き込む（シートの URL・ID はリポジトリに書かない）
 - 前日のリマインドはサーバーの会話のボット（`chat.ts`）が JST 20:00〜23:59 に翌日の大会のスレッドへ1回送る。送り済みはスレッドのボットの「⏰ 明日の鬼火CS」で判定する
 - 設定は Secrets の `DISCORD_BOT_TOKEN`・`JUDGE_SHEET_URL`、Variables の `DISCORD_GUILD_ID`・`DISCORD_FORUM_ID`・`DISCORD_ORGANIZER_ID`。トークンとシートの URL はログに出さない
 
