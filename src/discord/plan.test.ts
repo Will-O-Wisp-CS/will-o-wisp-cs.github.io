@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ScheduleEvent } from '../shared/events';
-import { eventUrlIn, postsToCreate, postsToReopen, postTitle, starterMessage, targetEvents } from './plan';
+import { allForums, eventUrlIn, forumFor, parseForums, postsToCreate, postsToReopen, postTitle, starterMessage, targetEvents } from './plan';
 
 const ev = (date: string, start = '10:30', venue = '梅田', url = `U-${date}`): ScheduleEvent => ({
   date,
@@ -91,5 +91,22 @@ describe('文面', () => {
 
   it('URL のない本文は null', () => {
     expect(eventUrlIn('よろしくお願いします')).toBeNull();
+  });
+});
+
+describe('年ごとのフォーラム', () => {
+  const byYear = parseForums('{"2027": "1586623620505931857"}');
+  it('開催日の年に対応があればそのフォーラム、なければ設定のフォーラム', () => {
+    expect(forumFor(ev('2027-01-02'), 'F0', byYear)).toBe('1586623620505931857');
+    expect(forumFor(ev('2026-12-29'), 'F0', byYear)).toBe('F0');
+    expect(forumFor(ev('2028-01-02'), 'F0', byYear)).toBe('F0');
+  });
+  it('見るフォーラムは設定のものと対応表のもの（重複なし）', () => {
+    expect(allForums('F0', byYear)).toEqual(['F0', '1586623620505931857']);
+    expect(allForums('F0', { 2027: 'F0' })).toEqual(['F0']);
+  });
+  it('年と ID が数字でない行は使わない。壊れた JSON は空', () => {
+    expect(parseForums('{"2027": "abc", "x": "123", "2028": "999"}')).toEqual({ 2028: '999' });
+    expect(parseForums('{')).toEqual({});
   });
 });

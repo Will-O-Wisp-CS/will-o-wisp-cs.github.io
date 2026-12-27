@@ -13,7 +13,7 @@ import type { ScheduleEvent } from '../shared/events.ts';
 import { Discord } from './discord.ts';
 import { checklistMessages } from './checklist.ts';
 import { fetchJudgeSheet, judgeNotice, type JudgeSheet, reminderNotice } from './judges.ts';
-import { jstHour, POST_HOUR_JST, targetEvents } from './plan.ts';
+import { allForums, jstHour, parseForums, POST_HOUR_JST, targetEvents } from './plan.ts';
 import { alreadyReminded, reminderTargets } from './reminder.ts';
 import { run, type PostingClient } from './run.ts';
 import { postCheckDue } from './watch.ts';
@@ -22,6 +22,17 @@ import { buildMessages, buildSystem, type ChatMessage, HISTORY_LIMIT, isSupporte
 const PERSONA_FILE = new URL('./persona.txt', import.meta.url);
 const EVENTS_FILE = new URL('../shared/events.json', import.meta.url);
 const CHECKLIST_FILE = new URL('./checklist.txt', import.meta.url);
+const FORUMS_FILE = new URL('./forums.json', import.meta.url);
+
+/** 年ごとのフォーラム（読めなければ空＝すべて DISCORD_FORUM_ID） */
+async function readForums() {
+  try {
+    return parseForums(await readFile(FORUMS_FILE, 'utf8'));
+  } catch {
+    console.error('forums.json を読めませんでした');
+    return {};
+  }
+}
 
 function toChatMessage(m: Message): ChatMessage {
   return {
@@ -94,7 +105,7 @@ function startWatch(token: string, botId: string): void {
     const sheet = judges ? await readSheet() : null;
     const result = await run(
       poster,
-      { guildId: guildId!, forumId: forumId!, dryRun: false, now, log: (line) => console.log(line), notice: judges ? (e) => judgeNotice(sheet, e, organizerId!) : undefined },
+      { guildId: guildId!, forumId: forumId!, forumsByYear: await readForums(), dryRun: false, now, log: (line) => console.log(line), notice: judges ? (e) => judgeNotice(sheet, e, organizerId!) : undefined },
       events,
       messages,
     );
@@ -109,7 +120,8 @@ function startWatch(token: string, botId: string): void {
     if (!judges) return;
     const targets = reminderTargets(events, now).filter((e) => !reminded.has(e.date + e.url));
     if (targets.length === 0) return;
-    const posts = await rest.listPosts(guildId!, forumId!);
+    const posts = [];
+    for (const forum of allForums(forumId!, await readForums())) posts.push(...(await rest.listPosts(guildId!, forum)));
     for (const e of targets) {
       const key = e.date + e.url;
       const post = posts.find((p) => p.url === e.url);

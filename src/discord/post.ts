@@ -8,6 +8,7 @@ import { appendFile, readFile } from 'node:fs/promises';
 import type { ScheduleEvent } from '../shared/events.ts';
 import { checklistMessages } from './checklist.ts';
 import { Discord } from './discord.ts';
+import { parseForums } from './plan.ts';
 import { fetchJudgeSheet, judgeNotice, type JudgeSheet } from './judges.ts';
 import { run } from './run.ts';
 
@@ -53,6 +54,7 @@ async function main(): Promise<void> {
     {
       guildId: process.env.DISCORD_GUILD_ID!,
       forumId: process.env.DISCORD_FORUM_ID!,
+      forumsByYear: parseForums(await readFile(new URL('./forums.json', import.meta.url), 'utf8')),
       dryRun,
       now: new Date(),
       log: (line) => console.log(line),

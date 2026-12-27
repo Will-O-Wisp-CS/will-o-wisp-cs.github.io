@@ -17,8 +17,8 @@ function fakeClient(posts: ForumPost[], failReopen = false) {
   const log: string[] = [];
   const client: PostingClient = {
     identify: async () => void log.push('identify'),
-    listPosts: async () => posts,
-    createPost: async (_forum, title) => (log.push(`create ${title}`), 'new'),
+    listPosts: async (_guild, forum) => (log.push(`list ${forum}`), posts),
+    createPost: async (forum, title) => (log.push(forum === 'f' ? `create ${title}` : `create ${title} @${forum}`), 'new'),
     send: async (_thread, content, userIds) => void log.push(`send ${content}${userIds ? ` [${userIds.join(',')}]` : ''}`),
     reopen: async (id) => {
       if (failReopen) throw new Error('Discord API PATCH /channels/x: 403');
@@ -56,7 +56,7 @@ describe('run', () => {
   it('確認だけなら Gateway にもつながず、何も立てない・開き直さない', async () => {
     const { client, log } = fakeClient([{ id: 'old', archived: true, url: 'U1' }]);
     const result = await run(client, { forumId: 'f', guildId: 'g', dryRun: true, now, log: () => {} }, [ev('2026-12-20', 'U1'), ev('2026-12-21', 'U2')], ['⬜ ツイート']);
-    expect(log).toEqual([]);
+    expect(log.filter((l) => !l.startsWith('list'))).toEqual([]);
     expect(result).toEqual({ created: 1, reopened: 1, errors: [] });
   });
 
@@ -81,5 +81,13 @@ describe('run', () => {
       ['⬜ ツイート'],
     );
     expect(lines).toContain('  HJ：<@1>');
+  });
+
+  it('2027年の大会は年のフォーラムに立て、立て済みの確認は両方のフォーラムを見る', async () => {
+    const { client, log } = fakeClient([]);
+    await run(client, { forumId: 'f', forumsByYear: { 2027: 'f27' }, guildId: 'g', dryRun: false, now: new Date('2026-12-27T20:00:00+09:00'), log: () => {} }, [ev('2026-12-29', 'U1'), ev('2027-01-03', 'U2')], ['⬜ ツイート']);
+    expect(log.filter((l) => l.startsWith('list'))).toEqual(['list f', 'list f27']);
+    expect(log).toContain('create 12/29(火) 集合 12:30 梅田');
+    expect(log).toContain('create 01/03(日) 集合 12:30 梅田 @f27');
   });
 });

@@ -6,13 +6,16 @@
 import type { ScheduleEvent } from '../shared/events.ts';
 import type { Discord } from './discord.ts';
 import type { Notice } from './judges.ts';
-import { postsToCreate, postsToReopen, postTitle, starterMessage } from './plan.ts';
+import { allForums, forumFor, type ForumsByYear, postsToCreate, postsToReopen, postTitle, starterMessage } from './plan.ts';
 
 export type PostingClient = Pick<Discord, 'identify' | 'listPosts' | 'createPost' | 'send' | 'reopen'>;
 
 export type RunOptions = {
   guildId: string;
+  /** 年の対応がない大会を立てるフォーラム */
   forumId: string;
+  /** 年ごとのフォーラム（forums.json） */
+  forumsByYear?: ForumsByYear;
   dryRun: boolean;
   now: Date;
   log: (line: string) => void;
@@ -26,9 +29,11 @@ export type RunResult = { created: number; reopened: number; errors: string[] };
 
 export async function run(client: PostingClient, options: RunOptions, events: ScheduleEvent[], messages: string[]): Promise<RunResult> {
   const { guildId, forumId, dryRun, now, log, onlyDate, notice } = options;
+  const byYear = options.forumsByYear ?? {};
   const label = dryRun ? '[確認だけ] ' : '';
   if (!dryRun) await client.identify();
-  const posts = await client.listPosts(guildId, forumId);
+  const posts = [];
+  for (const forum of allForums(forumId, byYear)) posts.push(...(await client.listPosts(guildId, forum)));
   const toCreate = postsToCreate(events, posts, now).filter((e) => !onlyDate || e.date === onlyDate);
   const toReopen = onlyDate ? [] : postsToReopen(events, posts, now);
 
@@ -42,7 +47,7 @@ export async function run(client: PostingClient, options: RunOptions, events: Sc
       continue;
     }
     try {
-      const threadId = await client.createPost(forumId, title, starterMessage(event));
+      const threadId = await client.createPost(forumFor(event, forumId, byYear), title, starterMessage(event));
       for (const message of messages) await client.send(threadId, message);
       if (judge) await client.send(threadId, judge.content, judge.userIds);
     } catch (e) {

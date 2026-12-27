@@ -41,6 +41,26 @@ export function targetEvents(events: ScheduleEvent[], now: Date): ScheduleEvent[
   return events.filter((e) => e.date >= today && e.date <= last).sort(byDateAndStart);
 }
 
+/** 年（'2027'）→ フォーラムの ID。src/discord/forums.json（2026-12-27 主催者指定: 2027年の大会は別のフォーラム） */
+export type ForumsByYear = Record<string, string>;
+
+/** forums.json を読む。年と ID が数字の行だけ使い、壊れていれば空 */
+export function parseForums(text: string): ForumsByYear {
+  try {
+    const raw = JSON.parse(text) as unknown;
+    if (!raw || typeof raw !== 'object') return {};
+    return Object.fromEntries(Object.entries(raw).filter(([y, id]) => /^\d{4}$/.test(y) && typeof id === 'string' && /^\d+$/.test(id)));
+  } catch {
+    return {};
+  }
+}
+
+/** 大会を立てるフォーラム。開催日の年に対応がなければ設定のフォーラム */
+export const forumFor = (e: ScheduleEvent, defaultForum: string, byYear: ForumsByYear): string => byYear[e.date.slice(0, 4)] ?? defaultForum;
+
+/** 立て済みの確認・開き直し・リマインドで見るフォーラム（設定のものと対応表のもの） */
+export const allForums = (defaultForum: string, byYear: ForumsByYear): string[] => [...new Set([defaultForum, ...Object.values(byYear)])];
+
 /** 対象の大会のうち、まだ投稿のないもの */
 export function postsToCreate(events: ScheduleEvent[], posts: ForumPost[], now: Date): ScheduleEvent[] {
   const posted = new Set(posts.map((p) => p.url).filter((u): u is string => u !== null));
