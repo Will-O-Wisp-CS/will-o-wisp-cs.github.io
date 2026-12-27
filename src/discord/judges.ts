@@ -8,7 +8,8 @@ import { gatherTime } from './plan.ts';
 
 /** date は 'YYYY-MM-DD'（年あり）か 'MM-DD'（年なし） */
 export type Assignment = { date: string; venue: string; hj: string; fj: string[] };
-export type JudgeSheet = { assignments: Assignment[]; ids: Map<string, string>; places: Map<string, string> };
+/** sugatoolNames：「名前」タブの3列目（スガツールの団体での名前。空欄なら入れない＝名前と同じ） */
+export type JudgeSheet = { assignments: Assignment[]; ids: Map<string, string>; places: Map<string, string>; sugatoolNames: Map<string, string> };
 /** 送る文面と、通知する Discord ID */
 export type Notice = { content: string; userIds: string[] };
 
@@ -101,7 +102,9 @@ export function parseJudgeSheet(tabs: { assignments: string; names: string; plac
     .filter((a) => a.date && a.venue);
   const ids = pairs(tabs.names, TABS.names, '名前');
   for (const [name, id] of ids) if (!DISCORD_ID.test(id)) ids.delete(name);
-  return { assignments, ids, places: pairs(tabs.places, TABS.places, '会場') };
+  const sugatoolNames = new Map<string, string>();
+  for (const [name, , suga] of parseCsv(tabs.names).slice(1)) if (clean(name) && clean(suga)) sugatoolNames.set(clean(name), clean(suga));
+  return { assignments, ids, places: pairs(tabs.places, TABS.places, '会場'), sugatoolNames };
 }
 
 /** 3つのタブを読む。失敗したら URL を含めずに投げる */

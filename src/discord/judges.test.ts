@@ -110,4 +110,11 @@ describe('parseJudgeSheet のまちがい対策', () => {
     expect(sheet.ids.has('たなか')).toBe(false);
     expect(sheet.ids.get('すずき')).toBe('123456789012345678');
   });
+
+  it('「名前」タブの3列目をスガツールの名前として読む（空欄・見出しなしは入れない）', () => {
+    const sheet = parseJudgeSheet({ ...tabs, names: '名前,Discord ID,スガツールの名前\nたか,100000000000000001,たか@鬼火\nやまつば,100000000000000002,' });
+    expect(sheet.sugatoolNames.get('たか')).toBe('たか@鬼火');
+    expect(sheet.sugatoolNames.has('やまつば')).toBe(false);
+    expect(parseJudgeSheet(tabs).sugatoolNames.size).toBe(0);
+  });
 });
