@@ -27,6 +27,8 @@ export type ChatMessage = {
   imageUrls: string[];
   /** メンションされたユーザー ID */
   mentionIds: string[];
+  /** メンションされたロールの ID（ボットのロールへのメンションを拾うため） */
+  mentionRoleIds?: string[];
   /** 返信先の発言の送り主（返信でなければ null） */
   replyToAuthorId: string | null;
 };
@@ -39,9 +41,11 @@ export function isSupportedImage(contentType: string | null | undefined): boolea
 }
 
 /** ボットへのメンションか、ボットの発言への返信なら返す。送り主がボットなら返さない */
-export function shouldReply(m: ChatMessage, botId: string): boolean {
+/** 反応するか：ボットへのメンション、ボットのロール（botRoleId）へのメンション、ボットの発言への返信 */
+export function shouldReply(m: ChatMessage, botId: string, botRoleId?: string | null): boolean {
   if (m.isBot) return false;
-  return m.mentionIds.includes(botId) || m.replyToAuthorId === botId;
+  const roleMentioned = Boolean(botRoleId) && (m.mentionRoleIds ?? []).includes(botRoleId!);
+  return m.mentionIds.includes(botId) || roleMentioned || m.replyToAuthorId === botId;
 }
 
 function jstDate(now: Date): string {

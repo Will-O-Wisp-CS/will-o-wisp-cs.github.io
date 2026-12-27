@@ -21,6 +21,11 @@ function msg(over: Partial<ChatMessage> = {}): ChatMessage {
 const at = (iso: string) => new Date(iso);
 
 describe('shouldReply', () => {
+  it('ボットのロール（ボット追加時に Discord が作る同名のロール）へのメンションにも反応する', () => {
+    expect(shouldReply(msg({ mentionRoleIds: ['R-bot'] }), BOT, 'R-bot')).toBe(true);
+    expect(shouldReply(msg({ mentionRoleIds: ['R-other'] }), BOT, 'R-bot')).toBe(false);
+    expect(shouldReply(msg({ mentionRoleIds: ['R-bot'] }), BOT, null)).toBe(false);
+  });
   it('ボットへのメンションがあれば返す', () => {
     expect(shouldReply(msg({ mentionIds: [BOT] }), BOT)).toBe(true);
   });

@@ -46,6 +46,7 @@ function toChatMessage(m: Message): ChatMessage {
     content: m.content,
     imageUrls: [...m.attachments.values()].filter((a) => isSupportedImage(a.contentType)).map((a) => a.url),
     mentionIds: [...m.mentions.users.keys()],
+    mentionRoleIds: [...m.mentions.roles.keys()],
     replyToAuthorId: m.mentions.repliedUser?.id ?? null,
   };
 }
@@ -195,7 +196,9 @@ async function main(): Promise<void> {
     const botId = client.user?.id;
     if (!botId || !message.inGuild()) return;
     const target = toChatMessage(message);
-    if (!shouldReply(target, botId)) return;
+    // ボットを追加したときに Discord が作る同名のロールへのメンションにも反応する
+    const botRoleId = message.guild.members.me?.roles.botRole?.id ?? null;
+    if (!shouldReply(target, botId, botRoleId)) return;
     if (!limiter.allow(target.authorId, new Date())) {
       console.log(`回数の上限のため返しません（${target.authorName}）`);
       return;

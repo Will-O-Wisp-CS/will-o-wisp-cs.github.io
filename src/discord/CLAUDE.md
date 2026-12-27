@@ -22,7 +22,7 @@ Discord の大会投稿（画面なし・Node 専用）: post.ts(手動実行の
 
 ## Discord ボットの会話（詳細は docs/superpowers/specs/2026-12-25-discord-chat-design.md、準備は 2026-12-25-discord-chat-setup.md）
 - Google Cloud の e2-micro（無料枠）で `src/discord/chat.ts` を systemd（`onibi-chat.service`）で常時動かす。GitHub Actions では動かさない
-- ボットへのメンション、またはボットの発言への返信に反応し、直前20件の会話と画像（新しい方から5枚まで）を読んで `claude-haiku-5-5`（effort low、max_tokens 1000）で返信する。ボットの発言には反応しない
+- ボットへのメンション（ボットを追加したときに Discord が作る同名のロールへのメンションも）、またはボットの発言への返信に反応し、直前20件の会話と画像（新しい方から5枚まで）を読んで `claude-haiku-5-5`（effort low、max_tokens 1000）で返信する。ボットの発言には反応しない
 - 大会スケジュール（`events.json` の今日以降）を AI に渡す。キャラは `persona.txt`
 - 回数制限は1人1分3回・全体で1日200回（JST）。超えたら黙る。AI が断ったとき・エラーのときも返さずログだけ
 - 返信で人を呼ばない（`allowedMentions: { parse: [], repliedUser: true }`）。会話は保存しない
