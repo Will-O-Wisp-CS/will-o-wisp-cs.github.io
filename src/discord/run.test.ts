@@ -90,4 +90,11 @@ describe('run', () => {
     expect(log).toContain('create 12/29(火) 集合 12:30 梅田');
     expect(log).toContain('create 01/03(日) 集合 12:30 梅田 @f27');
   });
+
+  it('onlyDate の大会がもう立っていれば、そのスレッドの ID と状態をログに出す', async () => {
+    const { client } = fakeClient([{ id: 'th1', archived: true, url: 'U2' }]);
+    const lines: string[] = [];
+    await run(client, { forumId: 'f', guildId: 'g', dryRun: false, now, log: (l) => lines.push(l), onlyDate: '2026-12-21' }, [ev('2026-12-21', 'U2')], ['⬜ ツイート']);
+    expect(lines).toContain('立て済みのため立てません: 12/21(月) 集合 12:30 梅田（スレッド th1、しまわれています）');
+  });
 });

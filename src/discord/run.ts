@@ -36,6 +36,12 @@ export async function run(client: PostingClient, options: RunOptions, events: Sc
   for (const forum of allForums(forumId, byYear)) posts.push(...(await client.listPosts(guildId, forum)));
   const toCreate = postsToCreate(events, posts, now).filter((e) => !onlyDate || e.date === onlyDate);
   const toReopen = onlyDate ? [] : postsToReopen(events, posts, now);
+  if (onlyDate) {
+    for (const event of events.filter((e) => e.date === onlyDate)) {
+      const post = posts.find((p) => p.url === event.url);
+      if (post) log(`立て済みのため立てません: ${postTitle(event)}（スレッド ${post.id}${post.archived ? '、しまわれています' : ''}）`);
+    }
+  }
 
   for (const event of toCreate) {
     const title = postTitle(event);
