@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ScheduleEvent } from '../shared/events';
 import { parseJudgeSheet } from './judges';
-import { createBody, decodeToken, judgeMemberIds, findPage, findTemplate, operatorIds, pageUrl, pagesToCreate, type SugaEvent, type SugaTemplate, tokenWarning } from './sugatool';
+import { createBody, decodeToken, fetchSugaPages, judgeMemberIds, findPage, findTemplate, operatorIds, pageUrl, pagesToCreate, type SugaEvent, type SugaTemplate, tokenWarning } from './sugatool';
 
 const ev = (date: string, venue = '晴れる屋3', url = `U-${date}`): ScheduleEvent => ({ date, venue, format: 'オリジナル', entryType: '個人', capacity: 104, start: '17:10', url });
 const b64url = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -118,5 +118,16 @@ describe('createBody', () => {
 describe('pageUrl', () => {
   it('大会ページの URL', () => {
     expect(pageUrl('abc')).toBe('https://sugatool.nojigikucs.com/events/abc');
+  });
+});
+
+describe('fetchSugaPages', () => {
+  it('配列なら返し、エラー・通信失敗は null', async () => {
+    const ok = (async () => new Response(JSON.stringify([{ eventId: 'a' }]))) as typeof fetch;
+    const ng = (async () => new Response('x', { status: 500 })) as typeof fetch;
+    const boom = (async () => { throw new Error('net'); }) as typeof fetch;
+    expect(await fetchSugaPages(ok)).toEqual([{ eventId: 'a' }]);
+    expect(await fetchSugaPages(ng)).toBeNull();
+    expect(await fetchSugaPages(boom)).toBeNull();
   });
 });

@@ -9,6 +9,7 @@ import type { ScheduleEvent } from '../shared/events.ts';
 import { checklistMessages } from './checklist.ts';
 import { Discord } from './discord.ts';
 import { parseForums } from './plan.ts';
+import { fetchSugaPages } from './sugatool.ts';
 import { fetchJudgeSheet, judgeNotice, type JudgeSheet } from './judges.ts';
 import { run } from './run.ts';
 
@@ -60,6 +61,8 @@ async function main(): Promise<void> {
       log: (line) => console.log(line),
       onlyDate: onlyDate(process.env.INPUT_ONLY_DATE),
       notice: sheetUrl ? (e) => judgeNotice(sheet, e, organizerId) : undefined,
+      sugatoolPages: (await fetchSugaPages()) ?? undefined,
+      organizerId: organizerId || undefined,
     },
     events,
     messages,

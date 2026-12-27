@@ -6,6 +6,7 @@
 import type { ScheduleEvent } from '../shared/events.ts';
 import type { Discord } from './discord.ts';
 import type { Notice } from './judges.ts';
+import { findPage, pageUrl, type SugaEvent } from './sugatool.ts';
 import { allForums, forumFor, type ForumsByYear, postsToCreate, postsToReopen, postTitle, starterMessage } from './plan.ts';
 
 export type PostingClient = Pick<Discord, 'identify' | 'listPosts' | 'createPost' | 'send' | 'reopen'>;
@@ -23,6 +24,9 @@ export type RunOptions = {
   onlyDate?: string;
   /** スレッドを立てたあと、チェックリストのあとに送るジャッジへの連絡（なければ送らない） */
   notice?: (e: ScheduleEvent) => Notice | null;
+  /** スガツールの団体のイベント一覧。渡すと最初のメッセージにページのリンク（なければ「未作成」で organizerId を呼ぶ） */
+  sugatoolPages?: SugaEvent[];
+  organizerId?: string;
 };
 
 export type RunResult = { created: number; reopened: number; errors: string[] };
@@ -53,7 +57,10 @@ export async function run(client: PostingClient, options: RunOptions, events: Sc
       continue;
     }
     try {
-      const threadId = await client.createPost(forumFor(event, forumId, byYear), title, starterMessage(event));
+      const page = options.sugatoolPages ? findPage(event, options.sugatoolPages) : undefined;
+      const url = page === undefined ? undefined : page ? pageUrl(page.eventId) : null;
+      const mention = url === null && options.organizerId ? [options.organizerId] : options.sugatoolPages ? [] : undefined;
+      const threadId = await client.createPost(forumFor(event, forumId, byYear), title, starterMessage(event, url, options.organizerId), mention);
       for (const message of messages) await client.send(threadId, message);
       if (judge) await client.send(threadId, judge.content, judge.userIds);
     } catch (e) {

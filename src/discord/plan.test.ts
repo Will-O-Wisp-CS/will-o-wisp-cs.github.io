@@ -79,6 +79,15 @@ describe('文面', () => {
     expect(eventUrlIn(starterMessage(e))).toBe(e.url);
   });
 
+  it('スガツールのページがあればリンク、なければ未作成と主催者', () => {
+    const e = ev('2026-12-20', '13:00', '梅田', 'https://www.dmp-ranking.com/event.asp?ShopID=1&EventID=2&Seq=1');
+    const lines = (text: string) => text.split('\n');
+    expect(lines(starterMessage(e, 'https://sugatool.nojigikucs.com/events/abc'))[4]).toBe('スガツール: https://sugatool.nojigikucs.com/events/abc');
+    expect(lines(starterMessage(e, null, 'ORG'))[4]).toBe('スガツール: 未作成 <@ORG>');
+    expect(lines(starterMessage(e, null))[4]).toBe('スガツール: 未作成');
+    expect(eventUrlIn(starterMessage(e, 'https://sugatool.nojigikucs.com/events/abc'))).toBe(e.url);
+  });
+
   it('受付が 0:00 をまたぐ開始時刻でも壊れない', () => {
     expect(starterMessage(ev('2026-12-20', '00:10', 'X', 'U'))).toContain('集合 23:40 / 受付 23:50〜00:10');
   });

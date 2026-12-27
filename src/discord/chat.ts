@@ -12,6 +12,7 @@ import { Client, Events, GatewayIntentBits, type Message } from 'discord.js';
 import type { ScheduleEvent } from '../shared/events.ts';
 import { Discord } from './discord.ts';
 import { checklistMessages } from './checklist.ts';
+import { fetchSugaPages } from './sugatool.ts';
 import { fetchJudgeSheet, judgeNotice, type JudgeSheet, reminderNotice } from './judges.ts';
 import { allForums, jstHour, parseForums, POST_HOUR_JST, targetEvents } from './plan.ts';
 import { alreadyReminded, reminderTargets } from './reminder.ts';
@@ -110,7 +111,7 @@ function startWatch(token: string, botId: string): void {
     const sheet = judges ? await readSheet() : null;
     const result = await run(
       poster,
-      { guildId: guildId!, forumId: forumId!, forumsByYear: await readForums(), dryRun: false, now, log: (line) => console.log(line), notice: judges ? (e) => judgeNotice(sheet, e, organizerId!) : undefined },
+      { guildId: guildId!, forumId: forumId!, forumsByYear: await readForums(), dryRun: false, now, log: (line) => console.log(line), notice: judges ? (e) => judgeNotice(sheet, e, organizerId!) : undefined, sugatoolPages: (await fetchSugaPages()) ?? undefined, organizerId },
       events,
       messages,
     );

@@ -92,12 +92,15 @@ export function postTitle(e: ScheduleEvent): string {
 }
 
 /** 投稿の最初のメッセージ（大会の情報） */
-export function starterMessage(e: ScheduleEvent): string {
+/** 最初のメッセージ。sugatoolUrl を渡すとスガツールの行を足す（null は未作成。organizerId があれば主催者を呼ぶ） */
+export function starterMessage(e: ScheduleEvent, sugatoolUrl?: string | null, organizerId?: string): string {
+  const sugatool = sugatoolUrl === undefined ? [] : [`スガツール: ${sugatoolUrl ?? `未作成${organizerId ? ` <@${organizerId}>` : ''}`}`];
   return [
     `📅 ${formatEventDate(e.date)} ${e.venue}`,
     `集合 ${gatherTime(e)} / 受付 ${receptionTime(e)}〜${e.start} / 開始 ${e.start}`,
     `定員 ${e.capacity}人`,
     `大会詳細: ${e.url}`,
+    ...sugatool,
     '終わった項目に ✅ のスタンプを押してください',
   ].join('\n');
 }

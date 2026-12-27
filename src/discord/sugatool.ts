@@ -111,3 +111,15 @@ export function createBody(template: SugaTemplate, event: ScheduleEvent, uid: st
 }
 
 export const pageUrl = (eventId: string) => `https://sugatool.nojigikucs.com/events/${eventId}`;
+
+/** 団体のイベント一覧（認証不要）。読めなければ null（スレッドには「未作成」と出さず、行ごと省く） */
+export async function fetchSugaPages(fetchFn: typeof fetch = fetch): Promise<SugaEvent[] | null> {
+  try {
+    const res = await fetchFn(`${SUGA_API}/events?orgId=${SUGA_ORG}`);
+    if (!res.ok) return null;
+    const data = (await res.json()) as unknown;
+    return Array.isArray(data) ? (data as SugaEvent[]) : null;
+  } catch {
+    return null;
+  }
+}

@@ -15,17 +15,18 @@ const ev = (date: string, url: string): ScheduleEvent => ({
 
 function fakeClient(posts: ForumPost[], failReopen = false) {
   const log: string[] = [];
+  const contents: { content: string; userIds?: string[] }[] = [];
   const client: PostingClient = {
     identify: async () => void log.push('identify'),
     listPosts: async (_guild, forum) => (log.push(`list ${forum}`), posts),
-    createPost: async (forum, title) => (log.push(forum === 'f' ? `create ${title}` : `create ${title} @${forum}`), 'new'),
+    createPost: async (forum, title, content, userIds) => (log.push(forum === 'f' ? `create ${title}` : `create ${title} @${forum}`), contents.push({ content, userIds }), 'new'),
     send: async (_thread, content, userIds) => void log.push(`send ${content}${userIds ? ` [${userIds.join(',')}]` : ''}`),
     reopen: async (id) => {
       if (failReopen) throw new Error('Discord API PATCH /channels/x: 403');
       log.push(`reopen ${id}`);
     },
   };
-  return { client, log };
+  return { client, log, contents };
 }
 
 const now = new Date('2026-12-19T00:30:00+09:00');
@@ -96,5 +97,15 @@ describe('run', () => {
     const lines: string[] = [];
     await run(client, { forumId: 'f', guildId: 'g', dryRun: false, now, log: (l) => lines.push(l), onlyDate: '2026-12-21' }, [ev('2026-12-21', 'U2')], ['⬜ ツイート']);
     expect(lines).toContain('立て済みのため立てません: 12/21(月) 集合 12:30 梅田（スレッド th1、しまわれています）');
+  });
+
+  it('スガツールのページを渡すと最初のメッセージにリンク、なければ未作成で主催者だけ通知', async () => {
+    const { client, contents } = fakeClient([]);
+    const pages = [{ eventId: 'abc', name: '鬼火CS in 梅田', eventDate: '2026-12-20', eventUrl: 'U1' }];
+    await run(client, { forumId: 'f', guildId: 'g', dryRun: false, now, log: () => {}, sugatoolPages: pages, organizerId: 'ORG' }, [ev('2026-12-20', 'U1'), ev('2026-12-21', 'U2')], ['⬜ ツイート']);
+    expect(contents[0].content).toContain('スガツール: https://sugatool.nojigikucs.com/events/abc');
+    expect(contents[0].userIds).toEqual([]);
+    expect(contents[1].content).toContain('スガツール: 未作成 <@ORG>');
+    expect(contents[1].userIds).toEqual(['ORG']);
   });
 });

@@ -132,11 +132,11 @@ export class Discord {
   }
 
   /** フォーラムに投稿を立て、スレッド ID を返す */
-  async createPost(forumId: string, title: string, content: string): Promise<string> {
+  async createPost(forumId: string, title: string, content: string, userIds?: string[]): Promise<string> {
     const thread = await this.request<{ id: string }>('POST', `/channels/${forumId}/threads`, {
       name: title,
       auto_archive_duration: AUTO_ARCHIVE_MINUTES,
-      message: { content },
+      message: userIds ? { content, allowed_mentions: { parse: [], users: userIds } } : { content },
     });
     return thread!.id;
   }
