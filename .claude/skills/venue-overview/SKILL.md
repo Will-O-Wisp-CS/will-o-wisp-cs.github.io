@@ -20,7 +20,7 @@ description: 自動申請で使う会場（竜星の嵐新宿店・晴れる屋3
 
 1. **直す。** 頼まれた変更を `src/apply/venues.json` に入れる。全会場共通の文面（大会詳細・持ち物・主催者・参加費・ジャッジ）は `common`、会場ごとは `venues[]`。項目と画面の対応は `src/apply/fields.ts` の `buildFields`。
    - 受付・開始を変えたら `schedule` の時刻もそろえる（受付の時刻が `schedule` に H:MM で書かれていないと、申請で受付をずらせなくなる）
-   - 会場を足す・名前を変えるときは `.github/workflows/apply.yml` の6つの会場の選択肢もそろえ、上の表と `.claude/CLAUDE.md` も直す
+   - 会場を足す・名前を変えるときは `.github/workflows/apply.yml` の6つの会場の選択肢もそろえ、上の表と `src/apply/CLAUDE.md` も直す
 2. **テストとビルド。** `npm test` と `npm run build` が通ること。
 3. **main に反映。** 変更内容を主催者に見せて了承を得てから、`fix:` / `chore:` などの接頭辞付き英語でコミットし、main に入れる（作業ブランチの指定があればそこに push し、main への取り込みは主催者に確認する）。main に入った時点で「大会を申請」が新しい内容で申請する。
 4. **アーティファクトを作り直す。** 変えた会場ごとに:
