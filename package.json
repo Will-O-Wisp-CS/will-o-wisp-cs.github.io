@@ -14,7 +14,8 @@
     "apply-remote": "node src/apply/remote.ts",
     "discord": "node src/discord/post.ts",
     "discord-say": "node src/discord/say.ts",
-    "discord-chat": "node src/discord/chat.ts"
+    "discord-chat": "node src/discord/chat.ts",
+    "sugatool": "node src/discord/sugatool-run.ts"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

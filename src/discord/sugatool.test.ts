@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ScheduleEvent } from '../shared/events';
 import { parseJudgeSheet } from './judges';
-import { createBody, decodeToken, findPage, findTemplate, operatorIds, pageUrl, pagesToCreate, type SugaEvent, type SugaTemplate, tokenWarning } from './sugatool';
+import { createBody, decodeToken, judgeMemberIds, findPage, findTemplate, operatorIds, pageUrl, pagesToCreate, type SugaEvent, type SugaTemplate, tokenWarning } from './sugatool';
 
 const ev = (date: string, venue = '晴れる屋3', url = `U-${date}`): ScheduleEvent => ({ date, venue, format: 'オリジナル', entryType: '個人', capacity: 104, start: '17:10', url });
 const b64url = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -83,6 +83,14 @@ describe('operatorIds', () => {
   it('シートなし・割り当てなしは keep だけ', () => {
     expect(operatorIds(ev('2027-01-31'), null, members, ['M-keep'])).toEqual({ ids: ['M-keep'], missing: [] });
     expect(operatorIds(ev('2027-01-30'), sheet, members, [])).toEqual({ ids: [], missing: [] });
+  });
+});
+
+describe('judgeMemberIds', () => {
+  it('名前タブのジャッジのうち、団体にいる人の userId', () => {
+    const sheet = parseJudgeSheet({ assignments: '開催日,会場,HJ', names: '名前,Discord ID,スガツールの名前\nたか,100000000000000001,たか@鬼火\nれとん,100000000000000003,\nやまつば,100000000000000002,', places: '会場,集合場所' });
+    const members = [{ userId: 'M-taka', displayName: 'たか@鬼火' }, { userId: 'M-reton', handleName: 'れとん' }, { userId: 'M-other', displayName: '主催' }];
+    expect([...judgeMemberIds(sheet, members)].sort()).toEqual(['M-reton', 'M-taka']);
   });
 });
 

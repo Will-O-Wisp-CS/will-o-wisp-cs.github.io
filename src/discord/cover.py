@@ -1,7 +1,7 @@
 """スガツールの大会ページのカバー画像（1200×675 PNG）を作る。
 
 使い方: python3 cover.py --out cover.png --date 12/27 --weekday 日 --kind sun --reception 12:00 --title "鬼火CS in フルコンプ千葉店"
-引数は cover-args.ts の coverArgs が作る。背景はキービジュアル、下を暗くして左下に日付・曜日・受付・大会名を置く。
+--out が .jpg なら JPEG で書く。引数は cover-args.ts の coverArgs が作る。背景はキービジュアル、下を暗くして左下に日付・曜日・受付・大会名を置く。
 """
 import argparse
 import os
@@ -62,7 +62,11 @@ def draw(args):
     narrow_text(im, (x, base), f'{args.reception}~', 62)
     # 大会名
     d.text((52, 624), args.title, font=font(50), fill='white', anchor='ls')
-    im.save(args.out, 'PNG')
+    # .jpg なら JPEG（品質 85。スガツールの画面がアップロード前にするのと同じ）
+    if args.out.lower().endswith(('.jpg', '.jpeg')):
+        im.save(args.out, 'JPEG', quality=85)
+    else:
+        im.save(args.out, 'PNG')
 
 
 def main():

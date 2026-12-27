@@ -148,6 +148,12 @@ export class Discord {
     await this.sleep(SEND_INTERVAL_MS);
   }
 
+  /** その人に DM を送る（通知はその人だけ） */
+  async dm(userId: string, content: string): Promise<void> {
+    const channel = await this.request<{ id: string }>('POST', '/users/@me/channels', { recipient_id: userId });
+    await this.send(channel!.id, content, [userId]);
+  }
+
   /** チャンネル（スレッド）の直近のメッセージ（新しい順） */
   async recentMessages(channelId: string, limit: number): Promise<{ authorId: string; content: string }[]> {
     const messages = (await this.request<{ author: { id: string }; content: string }[]>('GET', `/channels/${channelId}/messages?limit=${limit}`))!;

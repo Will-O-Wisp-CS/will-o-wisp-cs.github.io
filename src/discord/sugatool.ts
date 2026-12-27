@@ -70,6 +70,17 @@ export function findTemplate(templates: SugaTemplate[], venue: string): SugaTemp
   return hits.length === 1 ? hits[0] : null;
 }
 
+/** シートの名前の人を団体メンバーから探す（「スガツールの名前」があればそれで。表示名、なければハンドルネームで比べる） */
+function findMember(name: string, sheet: JudgeSheet, members: SugaMember[]): SugaMember | undefined {
+  const target = norm(sheet.sugatoolNames.get(name) ?? name);
+  return members.find((m) => norm(m.displayName) === target) ?? members.find((m) => norm(m.handleName) === target);
+}
+
+/** 「名前」タブのジャッジのうち団体にいる人。運営の合わせ直しで足し引きするのはこの人たちだけ（ほかの運営は触らない） */
+export function judgeMemberIds(sheet: JudgeSheet, members: SugaMember[]): Set<string> {
+  return new Set([...sheet.ids.keys()].flatMap((name) => findMember(name, sheet, members)?.userId ?? []));
+}
+
 /** 運営メンバー：keep（テンプレートの人など）＋シートの担当。団体にいない担当は missing */
 export function operatorIds(event: ScheduleEvent, sheet: JudgeSheet | null, members: SugaMember[], keep: string[]): { ids: string[]; missing: string[] } {
   const ids = [...new Set(keep)];
@@ -77,8 +88,7 @@ export function operatorIds(event: ScheduleEvent, sheet: JudgeSheet | null, memb
   const assignment = sheet ? findAssignment(sheet, event) : null;
   if (!sheet || !assignment) return { ids, missing };
   for (const name of [assignment.hj, ...assignment.fj].filter(Boolean)) {
-    const target = norm(sheet.sugatoolNames.get(name) ?? name);
-    const member = members.find((m) => norm(m.displayName) === target) ?? members.find((m) => norm(m.handleName) === target);
+    const member = findMember(name, sheet, members);
     if (!member) missing.push(name);
     else if (!ids.includes(member.userId)) ids.push(member.userId);
   }
