@@ -1,0 +1,19 @@
+[Unit]
+Description=Create onibi CS events on sugatool from templates (and sync operators)
+After=network-online.target
+Wants=network-online.target
+# スガツールに届かないなどで失敗したら15分おきに取り直す（2時間で4回まで）
+StartLimitIntervalSec=2h
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+User=onibi
+WorkingDirectory=/opt/onibi
+EnvironmentFile=/etc/onibi-chat.env
+# ボット用の大会スケジュール（onibi-events.timer）と、お知らせの記録の置き場
+StateDirectory=onibi
+Environment=SCHEDULE_DIR=/var/lib/onibi
+ExecStart=/usr/bin/node src/discord/sugatool-run.ts
+Restart=on-failure
+RestartSec=15min

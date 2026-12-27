@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily sugatool event creation for onibi CS (00:12 JST, after the schedule fetch)
+
+[Timer]
+OnCalendar=*-*-* 00:12:00 Asia/Tokyo
+Persistent=true
+
+[Install]
+WantedBy=timers.target

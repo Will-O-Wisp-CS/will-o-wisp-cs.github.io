@@ -17,6 +17,8 @@ if ! command -v node >/dev/null || ! node --version | grep -q '^v22\.'; then
   apt-get install -y nodejs
 fi
 command -v git >/dev/null || apt-get install -y git
+echo "== カバー画像用の Python・フォントを入れます"
+dpkg -s python3-pil fonts-noto-cjk >/dev/null 2>&1 || { apt-get update -y; apt-get install -y python3-pil fonts-noto-cjk; }
 
 echo "== ボット用のユーザーとプログラムを用意します"
 id onibi >/dev/null 2>&1 || useradd --system --create-home --shell /usr/sbin/nologin onibi
@@ -53,12 +55,15 @@ ask JUDGE_SHEET_URL "ジャッジのスプレッドシートの URL" yes
 ask DISCORD_GUILD_ID "Discord のサーバー ID" no
 ask DISCORD_FORUM_ID "大会のフォーラムのチャンネル ID" no
 ask DISCORD_ORGANIZER_ID "主催者（あなた）の Discord ユーザー ID" no
+echo "-- スガツールの大会ページの自動作成用（まだなら空のまま Enter。あとで set-sugatool-token.sh でも入れられます）"
+ask SUGATOOL_TOKEN "スガツールのトークン（ブラウザの開発者ツールの Console で copy(localStorage.token) してコピー）" yes
 
 echo "== 常時動かす設定をします"
 cp "$DIR"/src/discord/server/*.service "$DIR"/src/discord/server/*.timer /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now onibi-chat-update.timer
 systemctl enable --now onibi-events.timer
+systemctl enable --now onibi-sugatool.timer
 # ボット用の大会スケジュールを今すぐ一度取る
 systemctl start onibi-events.service || echo "大会スケジュールの取得に失敗しました（ログ: sudo journalctl -u onibi-events -n 20）"
 systemctl enable onibi-chat.service

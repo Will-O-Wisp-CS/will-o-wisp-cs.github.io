@@ -1,7 +1,7 @@
 # スガツール イベント一括作成スクリプト 設計書
 
 - 作成日: 2026-10-04
-- 状態: 承認済み
+- 状態: 承認済み → 未実装のまま 2026-12-27-sugatool-auto-create-design.md（テンプレートからの自動作成）で置き換え
 
 ## Context
 鬼火CSのマッチングサイトは スガツール（https://sugatool.nojigikucs.com/orgs/will_o_wisp_cs）のイベントページ。

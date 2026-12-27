@@ -86,3 +86,11 @@
 サーバーが毎日 0:07 JST に dmp-ranking.com から大会スケジュールを取り、`/var/lib/onibi/events.json` に置く（`onibi-events.timer`）。ボットはリポジトリの `events.json` と新しい方を使う。GitHub Actions の取得が数時間遅れても、20:00 のスレッド作成は最新の大会で行える。
 
 入れるには、サーバーでセットアップの1行（上の `curl … setup.sh | sudo bash`）をもう一度実行する（設定は入れ済みなので何も聞かれない）。確認は `systemctl list-timers onibi-events.timer` と `sudo journalctl -u onibi-events -n 20`。
+
+## スガツールの大会ページの自動作成（2026-12-27 追加）
+
+1. PC のブラウザでスガツールにログインし、開発者ツール（F12）の Console で `copy(localStorage.token)` を実行する（トークンがコピーされる。画面には出ない）
+2. サーバーでセットアップの1行（上の `curl … setup.sh | sudo bash`）を実行する。カバー画像用の Python・フォントが入り、スガツールのトークンを聞かれるので貼る（入力は画面に出ない）
+3. 試す：`cd /opt/onibi && sudo -u onibi env $(sudo cat /etc/onibi-chat.env | xargs) SCHEDULE_DIR=/var/lib/onibi node src/discord/sugatool-run.ts --dry-run`
+
+トークンは90日で切れる。期限の14日前と前日にボットが DM で知らせるので、1. のあと `curl -fsSL https://raw.githubusercontent.com/Will-O-Wisp-CS/will-o-wisp-cs.github.io/main/src/discord/server/set-sugatool-token.sh | sudo bash` で入れ直す。

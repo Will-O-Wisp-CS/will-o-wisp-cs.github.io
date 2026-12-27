@@ -4,7 +4,7 @@
 
 ## ファイル
 
-Discord の大会投稿（画面なし・Node 専用）: post.ts(手動実行の入口) / say.ts(指定のメッセージへの返信。「Discord で返信」から手動実行) / run.ts(1回分の実行。投稿を先に、開き直しはあと) / plan.ts(対象の大会・開き直し・文面) / discord.ts(Discord API) / checklist.ts + checklist.txt(チェックリストの項目) / judges.ts(ジャッジのスプレッドシートとメンションの文面) / reminder.ts(前日のリマインドの対象) / watch.ts(サーバーの見回りでフォーラムを読むか) / forums.json(年ごとのフォーラムの ID) / chat.ts(会話のボット。スレッドの作成・リマインドの見回りも。常時動かす) / chat-plan.ts(反応するか・回数制限・AI に渡す中身) / persona.txt(ボットのキャラ) / server/(サーバーの準備・systemd・毎日の更新)
+Discord の大会投稿（画面なし・Node 専用）: post.ts(手動実行の入口) / say.ts(指定のメッセージへの返信。「Discord で返信」から手動実行) / run.ts(1回分の実行。投稿を先に、開き直しはあと) / plan.ts(対象の大会・開き直し・文面) / discord.ts(Discord API) / checklist.ts + checklist.txt(チェックリストの項目) / judges.ts(ジャッジのスプレッドシートとメンションの文面) / reminder.ts(前日のリマインドの対象) / watch.ts(サーバーの見回りでフォーラムを読むか) / forums.json(年ごとのフォーラムの ID) / chat.ts(会話のボット。スレッドの作成・リマインドの見回りも。常時動かす) / chat-plan.ts(反応するか・回数制限・AI に渡す中身) / persona.txt(ボットのキャラ) / sugatool.ts(スガツールの判定・送る中身) / sugatool-run.ts(スガツールの大会ページ作成の入口。サーバーで毎日) / cover.py + cover-args.ts + key-visual.jpg(カバー画像) / server/(サーバーの準備・systemd・毎日の更新)
 
 ## Discord の大会投稿（詳細は docs/superpowers/specs/2026-12-14-discord-checklist-design.md、準備は 2026-12-14-discord-setup.md）
 - 大会スレッドはサーバーの会話のボット（`chat.ts`）が毎分の見回りで、開催7日前の 20:00 JST に立てる（2026-12-27 に変更。GitHub Actions の定時実行は数時間遅れるため。詳細は docs/superpowers/specs/2026-12-27-discord-thread-week-before-design.md）。`.github/workflows/discord.yml`（「Discord に大会の投稿」）は手動の試し用だけ（「確認だけ」が既定）
@@ -29,3 +29,12 @@ Discord の大会投稿（画面なし・Node 専用）: post.ts(手動実行の
 - トークン・API キーはサーバーの `/etc/onibi-chat.env`（root のみ）。リポジトリ・ログに出さない
 - サーバーは毎日 4:17 JST に main を取り込み、変わっていればボットを入れ替える（`onibi-chat-update.timer`）
 - 大会スケジュールはサーバーも毎日 0:07 JST に dmp-ranking.com から自分で取る（`onibi-events.timer`。失敗したら15分おきに4回まで。`SCHEDULE_DIR=/var/lib/onibi` に書き、リポジトリのファイルには触れない）。ボットはリポジトリの `events.json` とこの写しのうち `updatedAt` が新しい方を使う（`newerSchedule`）。GitHub の取得が遅れても 20:00 のスレッド作成に間に合わせるため（2026-12-27）
+
+## スガツールの大会ページの自動作成（詳細は docs/superpowers/specs/2026-12-27-sugatool-auto-create-design.md）
+- サーバーの `onibi-sugatool.timer` が毎日 0:12 JST に `sugatool-run.ts` を動かす。開催が今日〜7日後でページのない大会を、会場のテンプレート（スガツールの「鬼火CS in <会場名>」。空白は無視して比べ、ちょうど1件のときだけ）から作り、大会URL（dmp-ranking の大会詳細）・カバー画像（`cover.py`。キービジュアル＋日付・曜日・受付・大会名、1200×675、JPEG で送る）・運営メンバーを入れる。テンプレートの中身は変えない。料金の項目は送らない
+- 同じ大会のページ（大会詳細の URL が同じ、または URL なしで大会名と開催日が同じ）があれば作らない。手で作ったページも同じ
+- 運営メンバー＝シートの担当（HJ・FJ）。「名前」タブの3列目「スガツールの名前」（空なら名前と同じ）で団体メンバーの表示名・ハンドルネームと結びつける。開催日まで毎日合わせ直す。足し引きするのは「名前」タブのジャッジだけで、ほかの運営は触らない
+- 20:00 のスレッドの最初のメッセージに `スガツール: <ページの URL>`。ページがなければ `スガツール: 未作成 <@主催者>`。一覧が読めなければ行ごと省く
+- 失敗（テンプレートなし・スガツールのエラー・運営にできない人）とログインの期限（14日前・前日、切れたら毎回）は主催者に DM。スガツールに届かないときは15分おきに4回まで取り直し、DM は1日1回
+- スガツールの API は画面のプログラムから読んだ非公式のもの（ベースは `sugatool.ts` の `SUGA_API`）。ログインはトークン（`/etc/onibi-chat.env` の `SUGATOOL_TOKEN`、90日。中身は base64url の `{uid, iat, exp}`）。入れ直しは `server/set-sugatool-token.sh`。トークンはリポジトリ・ログ・DM に出さない
+- 試し：サーバーで `--dry-run`（送らずに予定と画像）、`--test`（スガツールの操作テスト用。料金の対象外）、`--only YYYY-MM-DD`

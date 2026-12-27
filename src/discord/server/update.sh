@@ -13,5 +13,6 @@ sudo -u onibi bash -c "cd $DIR && npm ci --no-audit --no-fund"
 cp "$DIR"/src/discord/server/*.service "$DIR"/src/discord/server/*.timer /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now onibi-events.timer
+systemctl enable --now onibi-sugatool.timer
 systemctl restart onibi-chat.service
 echo "更新しました: $(git -c safe.directory="$DIR" -C "$DIR" log --oneline -1)"

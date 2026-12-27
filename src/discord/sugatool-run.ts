@@ -43,7 +43,7 @@ const DRY_RUN = args.includes('--dry-run');
 const TEST = args.includes('--test');
 const ONLY = args.includes('--only') ? args[args.indexOf('--only') + 1] : null;
 const STATE_DIR = process.env.SCHEDULE_DIR ?? null;
-const RENEW_HELP = '入れ直し：PC のブラウザでスガツールにログインし、サーバーで `curl -fsSL https://raw.githubusercontent.com/Will-O-Wisp-CS/will-o-wisp-cs.github.io/main/src/discord/server/set-sugatool-token.sh | sudo bash` を実行して、開発者ツールの `localStorage.token` を貼る';
+const RENEW_HELP = '入れ直し：PC のブラウザでスガツールにログインし、サーバーで `curl -fsSL https://raw.githubusercontent.com/Will-O-Wisp-CS/will-o-wisp-cs.github.io/main/src/discord/server/set-sugatool-token.sh | sudo bash` を実行して、開発者ツールの Console で `copy(localStorage.token)` を実行してコピーしたものを貼る';
 
 /** スガツールへの要求。失敗は本文の message を付けて投げる */
 async function suga<T>(method: string, path: string, token: string | null, body?: unknown): Promise<T> {
