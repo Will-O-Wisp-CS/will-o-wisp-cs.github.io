@@ -4,7 +4,7 @@
 
 ## ファイル
 
-Discord の大会投稿（画面なし・Node 専用）: post.ts(手動実行の入口) / say.ts(指定のメッセージへの返信。「Discord で返信」から手動実行) / run.ts(1回分の実行。投稿を先に、開き直しはあと) / plan.ts(対象の大会・開き直し・文面) / discord.ts(Discord API) / checklist.ts + checklist.txt(チェックリストの項目) / judges.ts(ジャッジのスプレッドシートとメンションの文面) / reminder.ts(前日のリマインドの対象) / watch.ts(サーバーの見回りでフォーラムを読むか) / forums.json(年ごとのフォーラムの ID) / chat.ts(会話のボット。スレッドの作成・リマインドの見回りも。常時動かす) / chat-plan.ts(反応するか・回数制限・AI に渡す中身) / persona.txt(ボットのキャラ) / sugatool.ts(スガツールの判定・送る中身) / sugatool-run.ts(スガツールの大会ページ作成の入口。サーバーで毎日) / cover.py + cover-args.ts + key-visual.jpg(カバー画像) / server/(サーバーの準備・systemd・毎日の更新)
+Discord の大会投稿（画面なし・Node 専用）: post.ts(手動実行の入口) / say.ts(指定のメッセージへの返信。「Discord で返信」から手動実行) / run.ts(1回分の実行。投稿を先に、開き直しはあと) / plan.ts(対象の大会・開き直し・文面) / discord.ts(Discord API) / checklist.ts + checklist.txt(チェックリストの項目) / judges.ts(ジャッジのスプレッドシートとメンションの文面) / reminder.ts(前日のリマインドの対象) / watch.ts(サーバーの見回りでフォーラムを読むか) / forums.json(年ごとのフォーラムの ID) / chat.ts(会話のボット。スレッドの作成・リマインドの見回りも。常時動かす) / chat-plan.ts(反応するか・回数制限・AI に渡す中身) / persona.txt(ボットのキャラ) / sugatool.ts(スガツールの判定・送る中身) / sugatool-run.ts(スガツールの大会ページ作成の入口。サーバーで毎日) / cover.py + cover-args.ts + key-visual.jpg + fonts/(カバー画像。フォントは Oswald・M PLUS 1p、OFL) / server/(サーバーの準備・systemd・毎日の更新)
 
 ## Discord の大会投稿（詳細は docs/superpowers/specs/2026-12-14-discord-checklist-design.md、準備は 2026-12-14-discord-setup.md）
 - 大会スレッドはサーバーの会話のボット（`chat.ts`）が毎分の見回りで、開催7日前の 20:00 JST に立てる（2026-12-27 に変更。GitHub Actions の定時実行は数時間遅れるため。詳細は docs/superpowers/specs/2026-12-27-discord-thread-week-before-design.md）。`.github/workflows/discord.yml`（「Discord に大会の投稿」）は手動の試し用だけ（「確認だけ」が既定）

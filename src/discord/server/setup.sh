@@ -17,8 +17,8 @@ if ! command -v node >/dev/null || ! node --version | grep -q '^v22\.'; then
   apt-get install -y nodejs
 fi
 command -v git >/dev/null || apt-get install -y git
-echo "== カバー画像用の Python・フォントを入れます"
-dpkg -s python3-pil fonts-noto-cjk >/dev/null 2>&1 || { apt-get update -y; apt-get install -y python3-pil fonts-noto-cjk; }
+echo "== カバー画像用の Python（Pillow）を入れます（フォントはリポジトリに同梱）"
+dpkg -s python3-pil >/dev/null 2>&1 || { apt-get update -y; apt-get install -y python3-pil; }
 
 echo "== ボット用のユーザーとプログラムを用意します"
 id onibi >/dev/null 2>&1 || useradd --system --create-home --shell /usr/sbin/nologin onibi
