@@ -110,6 +110,16 @@ export function createBody(template: SugaTemplate, event: ScheduleEvent, uid: st
   };
 }
 
+/** 運営メンバーを直す PUT /events/{id} の operatorMembers（画面の設定と同じく作成者を含む全員の {userId, name}）。ids は作成者を除いた運営 */
+export function operatorMembersBody(page: SugaEvent, ids: string[], members: SugaMember[]): { userId: string; name: string }[] {
+  const nameOf = (id: string) => {
+    const m = members.find((x) => x.userId === id);
+    return m?.displayName ?? m?.handleName ?? page.operatorMembers?.find((x) => x.userId === id)?.name ?? '';
+  };
+  const all = [...(page.createdBy ? [page.createdBy] : []), ...ids.filter((id) => id !== page.createdBy)];
+  return all.map((userId) => ({ userId, name: nameOf(userId) }));
+}
+
 export const pageUrl = (eventId: string) => `https://sugatool.nojigikucs.com/events/${eventId}`;
 
 /** 団体のイベント一覧（認証不要）。読めなければ null（スレッドには「未作成」と出さず、行ごと省く） */

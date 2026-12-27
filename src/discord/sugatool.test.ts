@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ScheduleEvent } from '../shared/events';
 import { parseJudgeSheet } from './judges';
-import { createBody, decodeToken, fetchSugaPages, judgeMemberIds, findPage, findTemplate, operatorIds, pageUrl, pagesToCreate, type SugaEvent, type SugaTemplate, tokenWarning } from './sugatool';
+import { createBody, decodeToken, operatorMembersBody, fetchSugaPages, judgeMemberIds, findPage, findTemplate, operatorIds, pageUrl, pagesToCreate, type SugaEvent, type SugaTemplate, tokenWarning } from './sugatool';
 
 const ev = (date: string, venue = '晴れる屋3', url = `U-${date}`): ScheduleEvent => ({ date, venue, format: 'オリジナル', entryType: '個人', capacity: 104, start: '17:10', url });
 const b64url = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -129,5 +129,18 @@ describe('fetchSugaPages', () => {
     expect(await fetchSugaPages(ok)).toEqual([{ eventId: 'a' }]);
     expect(await fetchSugaPages(ng)).toBeNull();
     expect(await fetchSugaPages(boom)).toBeNull();
+  });
+});
+
+describe('operatorMembersBody', () => {
+  it('作成者を先頭に、userId と名前の一覧（画面の設定と同じ形）', () => {
+    const page: SugaEvent = { eventId: 'e', name: 'n', eventDate: '2026-12-29', createdBy: 'C', operatorMembers: [{ userId: 'C', name: 'たか' }, { userId: 'X', name: '前の人' }] };
+    const members = [{ userId: 'Y', displayName: 'やまつば' }, { userId: 'H', handleName: '覇武助' }];
+    expect(operatorMembersBody(page, ['Y', 'H', 'X'], members)).toEqual([
+      { userId: 'C', name: 'たか' },
+      { userId: 'Y', name: 'やまつば' },
+      { userId: 'H', name: '覇武助' },
+      { userId: 'X', name: '前の人' },
+    ]);
   });
 });

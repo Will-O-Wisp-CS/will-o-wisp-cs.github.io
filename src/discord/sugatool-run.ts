@@ -27,6 +27,7 @@ import {
   findTemplate,
   judgeMemberIds,
   operatorIds,
+  operatorMembersBody,
   pageUrl,
   pagesToCreate,
   SUGA_API,
@@ -181,7 +182,7 @@ async function main(): Promise<void> {
       continue;
     }
     try {
-      await suga('PUT', `/events/${page.eventId}`, token, { operatorMemberIds: want, userId: uid });
+      await suga('PUT', `/events/${page.eventId}`, token, { operatorMembers: operatorMembersBody(page, want, members), userId: uid });
       console.log(`運営を合わせ直しました：${label(e)} → ${names(want, members)}`);
     } catch (error) {
       notes.push(`❌ ${label(e)}：運営メンバーを直せませんでした（${(error as Error).message}）`);
