@@ -14,19 +14,19 @@ const ev = (date: string, start = '10:30', venue = '梅田', url = `U-${date}`):
 const JST = (s: string) => new Date(`${s}+09:00`);
 
 describe('targetEvents', () => {
-  it('開催日が今日から2日後までの大会だけ（2日前に立てる）', () => {
-    const r = targetEvents([ev('2026-12-13'), ev('2026-12-14'), ev('2026-12-16'), ev('2026-12-17')], JST('2026-12-14T00:30:00'));
-    expect(r.map((e) => e.date)).toEqual(['2026-12-14', '2026-12-16']);
+  it('JST 20:00 からは7日後の大会まで（1週間前の 20:00 に立てる）', () => {
+    const events = [ev('2026-12-26'), ev('2026-12-27'), ev('2027-01-02'), ev('2027-01-03'), ev('2027-01-04')];
+    expect(targetEvents(events, JST('2026-12-27T20:00:00')).map((e) => e.date)).toEqual(['2026-12-27', '2027-01-02', '2027-01-03']);
   });
 
-  it('月をまたいでも2日後まで。UTC ではまだ 12/30 でも JST 12/31 なら 1/2 まで', () => {
-    const r = targetEvents([ev('2026-12-31'), ev('2027-01-02'), ev('2027-01-03')], new Date('2026-12-30T15:30:00Z'));
-    expect(r.map((e) => e.date)).toEqual(['2026-12-31', '2027-01-02']);
+  it('JST 20:00 前は6日後の大会まで', () => {
+    const events = [ev('2027-01-02'), ev('2027-01-03')];
+    expect(targetEvents(events, JST('2026-12-27T19:59:00')).map((e) => e.date)).toEqual(['2027-01-02']);
   });
 
-  it('UTC 12/30 の昼（JST 12/30）は 1/1 まで', () => {
-    const r = targetEvents([ev('2026-12-31'), ev('2027-01-01'), ev('2027-01-02')], new Date('2026-12-30T05:00:00Z'));
-    expect(r.map((e) => e.date)).toEqual(['2026-12-31', '2027-01-01']);
+  it('UTC ではまだ前の日でも、JST の日付で数える', () => {
+    const events = [ev('2026-12-31'), ev('2027-01-06'), ev('2027-01-07')];
+    expect(targetEvents(events, new Date('2026-12-30T15:30:00Z')).map((e) => e.date)).toEqual(['2026-12-31', '2027-01-06']);
   });
 });
 

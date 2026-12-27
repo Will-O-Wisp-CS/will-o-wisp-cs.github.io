@@ -1,8 +1,9 @@
 /**
  * Discord ボットの会話（Node 専用。サーバーで常時動かす）。
  * メンション、またはボットの発言への返信に、直前の会話を読んだ Claude Haiku が返信する。
- * 前日 20:00 JST には、翌日の大会のスレッドでジャッジにリマインドする（JUDGE_SHEET_URL などがそろっているときだけ）。
- * 環境変数: DISCORD_BOT_TOKEN、ANTHROPIC_API_KEY（リマインドは JUDGE_SHEET_URL・DISCORD_GUILD_ID・DISCORD_FORUM_ID・DISCORD_ORGANIZER_ID も）
+ * 毎分の見回りで、開催7日前の 20:00 JST に大会スレッドを立て（チェックリスト・ジャッジへのメンション）、
+ * 前日 20:00 JST には翌日の大会のスレッドでジャッジにリマインドする。しまわれたスレッドは1日1回開き直す。
+ * 環境変数: DISCORD_BOT_TOKEN、ANTHROPIC_API_KEY（見回りは DISCORD_GUILD_ID・DISCORD_FORUM_ID、ジャッジは JUDGE_SHEET_URL・DISCORD_ORGANIZER_ID も）
  * 実行: npm run discord-chat（サーバーでは systemd の onibi-chat.service）
  */
 import { readFile } from 'node:fs/promises';
@@ -10,12 +11,17 @@ import Anthropic from '@anthropic-ai/sdk';
 import { Client, Events, GatewayIntentBits, type Message } from 'discord.js';
 import type { ScheduleEvent } from '../shared/events.ts';
 import { Discord } from './discord.ts';
-import { fetchJudgeSheet, reminderNotice } from './judges.ts';
+import { checklistMessages } from './checklist.ts';
+import { fetchJudgeSheet, judgeNotice, type JudgeSheet, reminderNotice } from './judges.ts';
+import { jstHour, POST_HOUR_JST, targetEvents } from './plan.ts';
 import { alreadyReminded, reminderTargets } from './reminder.ts';
+import { run, type PostingClient } from './run.ts';
+import { postCheckDue } from './watch.ts';
 import { buildMessages, buildSystem, type ChatMessage, HISTORY_LIMIT, isSupportedImage, MODEL, parseEvents, RateLimiter, replyText, shouldReply } from './chat-plan.ts';
 
 const PERSONA_FILE = new URL('./persona.txt', import.meta.url);
 const EVENTS_FILE = new URL('../shared/events.json', import.meta.url);
+const CHECKLIST_FILE = new URL('./checklist.txt', import.meta.url);
 
 function toChatMessage(m: Message): ChatMessage {
   return {
@@ -46,46 +52,102 @@ function describe(e: unknown): string {
   return String(e);
 }
 
-/** 毎分、前日のリマインドを送るべき大会がないか見る。シートの URL はログに出さない */
-function startReminders(token: string, botId: string): void {
-  const sheetUrl = process.env.JUDGE_SHEET_URL;
+/**
+ * 毎分の見回り：大会スレッドを立てる（7日前の 20:00）・開き直す（1日1回）・前日のリマインド（20:00）。
+ * シートの URL はログに出さない。失敗はログに残し、次の分にやり直す。
+ */
+function startWatch(token: string, botId: string): void {
   const guildId = process.env.DISCORD_GUILD_ID;
   const forumId = process.env.DISCORD_FORUM_ID;
+  const sheetUrl = process.env.JUDGE_SHEET_URL;
   const organizerId = process.env.DISCORD_ORGANIZER_ID;
-  if (!sheetUrl || !guildId || !forumId || !organizerId) {
-    console.log('ジャッジのリマインドの設定がないので、リマインドはしません');
+  if (!guildId || !forumId) {
+    console.log('サーバー・フォーラムの ID がないので、スレッドの作成とリマインドはしません');
     return;
   }
+  const judges = Boolean(sheetUrl && organizerId);
+  if (!judges) console.log('ジャッジのシートか主催者の ID がないので、ジャッジへの連絡はしません');
   const rest = new Discord(token);
-  const done = new Set<string>();
+  // サーバーでは discord.js が常につながっているので、Gateway への接続（identify）はしない
+  const poster: PostingClient = {
+    identify: async () => {},
+    listPosts: (g, f) => rest.listPosts(g, f),
+    createPost: (f, title, content) => rest.createPost(f, title, content),
+    send: (t, content, userIds) => rest.send(t, content, userIds),
+    reopen: (id) => rest.reopen(id),
+  };
+  const readSheet = async (): Promise<JudgeSheet | null> => {
+    try {
+      return await fetchJudgeSheet(sheetUrl!);
+    } catch (e) {
+      console.error(describe(e));
+      return null;
+    }
+  };
+
+  const known = new Set<string>();
+  let dailyDoneOn: string | null = null;
+  async function postStep(events: ScheduleEvent[], now: Date): Promise<void> {
+    const { due, today } = postCheckDue(events, now, known, dailyDoneOn);
+    if (!due) return;
+    const messages = checklistMessages(await readFile(CHECKLIST_FILE, 'utf8'));
+    const sheet = judges ? await readSheet() : null;
+    const result = await run(
+      poster,
+      { guildId: guildId!, forumId: forumId!, dryRun: false, now, log: (line) => console.log(line), notice: judges ? (e) => judgeNotice(sheet, e, organizerId!) : undefined },
+      events,
+      messages,
+    );
+    for (const e of targetEvents(events, now)) known.add(e.url);
+    if (jstHour(now) >= POST_HOUR_JST) dailyDoneOn = today;
+    for (const error of result.errors) console.error(error);
+  }
+
+  const reminded = new Set<string>();
   const missingLogged = new Set<string>();
+  async function reminderStep(events: ScheduleEvent[], now: Date): Promise<void> {
+    if (!judges) return;
+    const targets = reminderTargets(events, now).filter((e) => !reminded.has(e.date + e.url));
+    if (targets.length === 0) return;
+    const posts = await rest.listPosts(guildId!, forumId!);
+    for (const e of targets) {
+      const key = e.date + e.url;
+      const post = posts.find((p) => p.url === e.url);
+      if (!post) {
+        if (!missingLogged.has(key)) console.error(`リマインド先のスレッドが見つかりません（${e.date} ${e.venue}）`);
+        missingLogged.add(key);
+        continue;
+      }
+      if (alreadyReminded(await rest.recentMessages(post.id, 50), botId)) {
+        reminded.add(key);
+        continue;
+      }
+      const sheet = await fetchJudgeSheet(sheetUrl!);
+      const notice = reminderNotice(sheet, e, organizerId!);
+      await rest.send(post.id, notice.content, notice.userIds);
+      reminded.add(key);
+      console.log(`ジャッジにリマインドしました（${e.date} ${e.venue}）`);
+    }
+  }
+
   let busy = false;
   setInterval(async () => {
     if (busy) return;
     busy = true;
     try {
-      const targets = reminderTargets(await readEvents(), new Date()).filter((e) => !done.has(e.date + e.url));
-      if (targets.length === 0) return;
-      const posts = await rest.listPosts(guildId, forumId);
-      for (const e of targets) {
-        const key = e.date + e.url;
-        const post = posts.find((p) => p.url === e.url);
-        if (!post) {
-          if (!missingLogged.has(key)) console.error(`リマインド先のスレッドが見つかりません（${e.date} ${e.venue}）`);
-          missingLogged.add(key);
-          continue;
-        }
-        if (alreadyReminded(await rest.recentMessages(post.id, 50), botId)) {
-          done.add(key);
-          continue;
-        }
-        const notice = reminderNotice(await fetchJudgeSheet(sheetUrl), e, organizerId);
-        await rest.send(post.id, notice.content, notice.userIds);
-        done.add(key);
-        console.log(`ジャッジにリマインドしました（${e.date} ${e.venue}）`);
+      const events = await readEvents();
+      const now = new Date();
+      // スレッドを先に立てる（前日のリマインドが、立てたばかりのスレッドに届くように）
+      try {
+        await postStep(events, now);
+      } catch (e) {
+        console.error(`スレッドを立てられませんでした（次の分にもう一度）: ${describe(e)}`);
       }
-    } catch (e) {
-      console.error(`リマインドできませんでした（次の分にもう一度）: ${describe(e)}`);
+      try {
+        await reminderStep(events, now);
+      } catch (e) {
+        console.error(`リマインドできませんでした（次の分にもう一度）: ${describe(e)}`);
+      }
     } finally {
       busy = false;
     }
@@ -108,7 +170,7 @@ async function main(): Promise<void> {
 
   client.once(Events.ClientReady, (c) => {
     console.log(`ログインしました: ${c.user.tag}`);
-    startReminders(process.env.DISCORD_BOT_TOKEN!, c.user.id);
+    startWatch(process.env.DISCORD_BOT_TOKEN!, c.user.id);
   });
 
   client.on(Events.MessageCreate, async (message) => {

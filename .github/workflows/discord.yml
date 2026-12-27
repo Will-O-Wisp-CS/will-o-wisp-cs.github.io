@@ -1,13 +1,12 @@
-# 毎日 0:30 JST に、承認済みの大会ごとに Discord のフォーラムへ投稿を立ててチェックリストを送る（月末は翌月分も）。
-# 開催前にしまわれた（アーカイブされた）投稿は開き直す。
+# 手動実行のみ（試し用）。普段はサーバーのボット（src/discord/chat.ts）が、開催7日前の 20:00 JST に
+# 大会ごとの投稿を立ててチェックリスト・ジャッジへのメンションを送り、しまわれた投稿を開き直す。
+# ここから実行しても対象の決め方は同じ（開催日が今日〜7日後。JST 20:00 前は6日後まで）。
 # 投稿済みかどうかは投稿の最初のメッセージにある大会詳細ページの URL で判定するので、
 # 最初のメッセージを消したり書き換えたりすると、同じ大会の投稿がもう一度立つ。
 # 設定: Secrets の DISCORD_BOT_TOKEN、Variables の DISCORD_GUILD_ID・DISCORD_FORUM_ID
 name: Discord に大会の投稿
 
 on:
-  schedule:
-    - cron: '30 15 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -42,6 +41,5 @@ jobs:
           # ジャッジのスプレッドシート（URL は秘密）と、未定のときに呼ぶ主催者
           JUDGE_SHEET_URL: ${{ secrets.JUDGE_SHEET_URL }}
           DISCORD_ORGANIZER_ID: ${{ vars.DISCORD_ORGANIZER_ID }}
-          # 定時実行には入力がなく空になるので、本当に投稿する
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
           INPUT_ONLY_DATE: ${{ inputs.only_date }}

@@ -17,19 +17,27 @@ const GATHER_BEFORE_RECEPTION_MIN = 10;
 const GATHER_BEFORE_RECEPTION_BY_VENUE: Record<string, number> = { TSUTAYAレイクタウン: 30 };
 
 /** JST の日付 'YYYY-MM-DD' */
-function jstDate(time: number): string {
+export function jstDate(time: number): string {
   return new Date(time + JST_OFFSET_MS).toISOString().slice(0, 10);
 }
 
 const byDateAndStart = (a: ScheduleEvent, b: ScheduleEvent) => (a.date + a.start).localeCompare(b.date + b.start);
 
-/** 投稿は開催日の何日前に立てるか（2026-12-19 主催者指定） */
-const POST_DAYS_BEFORE = 2;
+/** 投稿は開催日の何日前の何時（JST）に立てるか（2026-12-27 主催者指定: 1週間前の 20:00） */
+const POST_DAYS_BEFORE = 7;
+export const POST_HOUR_JST = 20;
 
-/** 投稿の対象。開催日が今日から POST_DAYS_BEFORE 日後までの大会（実行が遅れたり飛んだりしても、前日・当日に拾う） */
+/** JST の時（0〜23） */
+export const jstHour = (now: Date): number => new Date(now.getTime() + JST_OFFSET_MS).getUTCHours();
+
+/**
+ * 投稿の対象。開催日が今日から POST_DAYS_BEFORE 日後までの大会（JST 20:00 前は1日少なく）。
+ * 20:00 を逃しても（サーバー停止など）次に動いたときに拾い、1週間を切ってから載った大会もすぐ立てる。
+ */
 export function targetEvents(events: ScheduleEvent[], now: Date): ScheduleEvent[] {
   const today = jstDate(now.getTime());
-  const last = jstDate(now.getTime() + POST_DAYS_BEFORE * DAY_MS);
+  const days = jstHour(now) >= POST_HOUR_JST ? POST_DAYS_BEFORE : POST_DAYS_BEFORE - 1;
+  const last = jstDate(now.getTime() + days * DAY_MS);
   return events.filter((e) => e.date >= today && e.date <= last).sort(byDateAndStart);
 }
 
