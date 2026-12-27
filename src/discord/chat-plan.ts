@@ -92,6 +92,23 @@ export function parseEvents(text: string): ScheduleEvent[] {
   }
 }
 
+/** 大会スケジュールの2つの写し（リポジトリの events.json とサーバーが自分で取った分）のうち、updatedAt が新しい方。読めないものは使わない */
+export function newerSchedule(...texts: (string | null)[]): string | null {
+  let best: { text: string; at: string } | null = null;
+  for (const text of texts) {
+    if (text === null) continue;
+    try {
+      const data = JSON.parse(text) as { updatedAt?: unknown; events?: unknown };
+      if (!Array.isArray(data.events)) continue;
+      const at = typeof data.updatedAt === 'string' ? data.updatedAt : '';
+      if (!best || at > best.at) best = { text, at };
+    } catch {
+      continue;
+    }
+  }
+  return best?.text ?? null;
+}
+
 /** AI へのシステムの指示：キャラ・今日の日付・今日以降の大会 */
 export function buildSystem(persona: string, events: ScheduleEvent[], now: Date): string {
   const today = jstDate(now);

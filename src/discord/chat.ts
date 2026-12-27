@@ -17,10 +17,12 @@ import { allForums, jstHour, parseForums, POST_HOUR_JST, targetEvents } from './
 import { alreadyReminded, reminderTargets } from './reminder.ts';
 import { run, type PostingClient } from './run.ts';
 import { postCheckDue } from './watch.ts';
-import { buildMessages, buildSystem, type ChatMessage, HISTORY_LIMIT, isSupportedImage, MODEL, parseEvents, RateLimiter, replyText, shouldReply } from './chat-plan.ts';
+import { buildMessages, buildSystem, type ChatMessage, HISTORY_LIMIT, isSupportedImage, MODEL, newerSchedule, parseEvents, RateLimiter, replyText, shouldReply } from './chat-plan.ts';
 
 const PERSONA_FILE = new URL('./persona.txt', import.meta.url);
 const EVENTS_FILE = new URL('../shared/events.json', import.meta.url);
+/** サーバーが毎日 0:07 に自分で取る大会スケジュール（onibi-events.timer）。SCHEDULE_DIR は systemd の設定 */
+const SERVER_EVENTS_FILE = process.env.SCHEDULE_DIR ? `${process.env.SCHEDULE_DIR}/events.json` : null;
 const CHECKLIST_FILE = new URL('./checklist.txt', import.meta.url);
 const FORUMS_FILE = new URL('./forums.json', import.meta.url);
 
@@ -49,7 +51,10 @@ function toChatMessage(m: Message): ChatMessage {
 
 async function readEvents(): Promise<ScheduleEvent[]> {
   try {
-    return parseEvents(await readFile(EVENTS_FILE, 'utf8'));
+    const read = (f: URL | string | null) => (f ? readFile(f, 'utf8').catch(() => null) : Promise.resolve(null));
+    const text = newerSchedule(await read(EVENTS_FILE), await read(SERVER_EVENTS_FILE));
+    if (text === null) throw new Error('なし');
+    return parseEvents(text);
   } catch {
     console.error('events.json を読めませんでした（大会の情報なしで返します）');
     return [];

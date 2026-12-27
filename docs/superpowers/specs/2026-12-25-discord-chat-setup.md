@@ -80,3 +80,9 @@
 - 主催者（あなた）の Discord ユーザー ID
 
 ログに `ジャッジにリマインドしました` と出れば送れています。
+
+## ボット用の大会スケジュールの取得（2026-12-27 追加）
+
+サーバーが毎日 0:07 JST に dmp-ranking.com から大会スケジュールを取り、`/var/lib/onibi/events.json` に置く（`onibi-events.timer`）。ボットはリポジトリの `events.json` と新しい方を使う。GitHub Actions の取得が数時間遅れても、20:00 のスレッド作成は最新の大会で行える。
+
+入れるには、サーバーでセットアップの1行（上の `curl … setup.sh | sudo bash`）をもう一度実行する（設定は入れ済みなので何も聞かれない）。確認は `systemctl list-timers onibi-events.timer` と `sudo journalctl -u onibi-events -n 20`。

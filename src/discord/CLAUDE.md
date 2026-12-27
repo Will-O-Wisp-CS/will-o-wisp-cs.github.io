@@ -28,3 +28,4 @@ Discord の大会投稿（画面なし・Node 専用）: post.ts(手動実行の
 - 返信で人を呼ばない（`allowedMentions: { parse: [], repliedUser: true }`）。会話は保存しない
 - トークン・API キーはサーバーの `/etc/onibi-chat.env`（root のみ）。リポジトリ・ログに出さない
 - サーバーは毎日 4:17 JST に main を取り込み、変わっていればボットを入れ替える（`onibi-chat-update.timer`）
+- 大会スケジュールはサーバーも毎日 0:07 JST に dmp-ranking.com から自分で取る（`onibi-events.timer`。失敗したら15分おきに4回まで。`SCHEDULE_DIR=/var/lib/onibi` に書き、リポジトリのファイルには触れない）。ボットはリポジトリの `events.json` とこの写しのうち `updatedAt` が新しい方を使う（`newerSchedule`）。GitHub の取得が遅れても 20:00 のスレッド作成に間に合わせるため（2026-12-27）

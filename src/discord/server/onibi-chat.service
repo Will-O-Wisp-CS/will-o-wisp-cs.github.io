@@ -7,6 +7,8 @@ Wants=network-online.target
 User=onibi
 WorkingDirectory=/opt/onibi
 EnvironmentFile=/etc/onibi-chat.env
+# サーバーが自分で取った大会スケジュール（onibi-events.timer）。リポジトリの events.json と新しい方を使う
+Environment=SCHEDULE_DIR=/var/lib/onibi
 ExecStart=/usr/bin/node src/discord/chat.ts
 Restart=always
 RestartSec=10

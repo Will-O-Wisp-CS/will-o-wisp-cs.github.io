@@ -16,3 +16,4 @@
 - 月別 CSV は BOM 付き UTF-8・CRLF（Excel 向け）。承認に関係なくすべて。検索は `EventFrom`〜`EventTo` で月を指定するので過去の月も出せる
 - `events.json`・`events-archive.json` は bot が更新する。手で編集しない
 - 大会の記録（`events-archive.json`）は帳簿用。`fetch-schedule` が毎回の取得結果を足し（消さない）、記録にない 2026-01〜先月の月は月ごとに取りに行く（取得済みの月は `months` に持ち二度は取らない）
+- `fetch.ts` は `SCHEDULE_DIR` があればそのフォルダに書く（Discord のボットのサーバーが毎日 0:07 にボット用の写しを作る。詳細は `src/discord/CLAUDE.md`）

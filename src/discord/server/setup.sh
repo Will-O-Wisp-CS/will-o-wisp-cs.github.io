@@ -55,9 +55,12 @@ ask DISCORD_FORUM_ID "大会のフォーラムのチャンネル ID" no
 ask DISCORD_ORGANIZER_ID "主催者（あなた）の Discord ユーザー ID" no
 
 echo "== 常時動かす設定をします"
-cp "$DIR"/src/discord/server/onibi-chat.service "$DIR"/src/discord/server/onibi-chat-update.service "$DIR"/src/discord/server/onibi-chat-update.timer /etc/systemd/system/
+cp "$DIR"/src/discord/server/*.service "$DIR"/src/discord/server/*.timer /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now onibi-chat-update.timer
+systemctl enable --now onibi-events.timer
+# ボット用の大会スケジュールを今すぐ一度取る
+systemctl start onibi-events.service || echo "大会スケジュールの取得に失敗しました（ログ: sudo journalctl -u onibi-events -n 20）"
 systemctl enable onibi-chat.service
 systemctl restart onibi-chat.service
 sleep 5

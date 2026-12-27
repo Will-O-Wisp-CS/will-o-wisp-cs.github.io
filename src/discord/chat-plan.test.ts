@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ScheduleEvent } from '../shared/events.ts';
-import { buildMessages, buildSystem, type ChatMessage, isSupportedImage, MAX_IMAGES, parseEvents, RateLimiter, replyText, shouldReply } from './chat-plan.ts';
+import { buildMessages, buildSystem, type ChatMessage, isSupportedImage, MAX_IMAGES, newerSchedule, parseEvents, RateLimiter, replyText, shouldReply } from './chat-plan.ts';
 
 const BOT = 'bot';
 
@@ -141,5 +141,19 @@ describe('parseEvents', () => {
   it('形が違う・読めないときは空', () => {
     expect(parseEvents('{"updatedAt":"x"}')).toEqual([]);
     expect(parseEvents('こわれた')).toEqual([]);
+  });
+});
+
+describe('newerSchedule', () => {
+  const repo = JSON.stringify({ updatedAt: '2026-12-27T15:10:00.000Z', events: [{ date: '2027-01-02', venue: 'リポジトリ' }] });
+  const server = JSON.stringify({ updatedAt: '2026-12-27T15:07:30.000Z', events: [{ date: '2027-01-02', venue: 'サーバー' }] });
+  it('updatedAt が新しい方を使う', () => {
+    expect(newerSchedule(repo, server)).toBe(repo);
+    expect(newerSchedule(server, repo)).toBe(repo);
+  });
+  it('片方がない・壊れていればもう片方', () => {
+    expect(newerSchedule(null, server)).toBe(server);
+    expect(newerSchedule(repo, '{')).toBe(repo);
+    expect(newerSchedule(null, null)).toBeNull();
   });
 });

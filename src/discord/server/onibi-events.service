@@ -1,0 +1,18 @@
+[Unit]
+Description=Fetch the onibi CS schedule for the Discord bot (dmp-ranking.com)
+After=network-online.target
+Wants=network-online.target
+# 失敗したら15分おきに取り直す（2時間で4回まで）
+StartLimitIntervalSec=2h
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+User=onibi
+WorkingDirectory=/opt/onibi
+# /var/lib/onibi を作り、ボット用の events.json をそこに書く（リポジトリのファイルには触れない）
+StateDirectory=onibi
+Environment=SCHEDULE_DIR=/var/lib/onibi
+ExecStart=/usr/bin/node src/schedule/fetch.ts
+Restart=on-failure
+RestartSec=15min

@@ -76,7 +76,7 @@ src/                Vite の root。HTML・ソース・テストはすべてこ�
 | GitHub のリポジトリ（ここ） | サイト・ボットのコード、スキル、CLAUDE.md、設計書 | Claude Code |
 | GitHub の Secrets・Variables | DMP のログイン情報、Discord のトークン、ジャッジのシートの URL、Discord の ID など | 主催者が GitHub の Settings で入れる（Claude からは読み書きできない） |
 | GitHub Pages | 公開サイト https://will-o-wisp-cs.github.io/ | main への push で自動で公開 |
-| Google Cloud のサーバー（e2-micro） | 常時動く Discord のボット（毎日 4:17 JST に main を取り込む）、`/etc/onibi-chat.env`（トークン類） | 主催者が SSH で操作 |
+| Google Cloud のサーバー（e2-micro） | 常時動く Discord のボット（毎日 4:17 JST に main を取り込む）、ボット用の大会スケジュール（毎日 0:07 JST に自分で取得。`/var/lib/onibi`）、`/etc/onibi-chat.env`（トークン類） | 主催者が SSH で操作 |
 | Google ドライブ | 帳簿（「鬼火CS帳簿」フォルダ）、ジャッジのシート「鬼火CS ジャッジ割り当て」 | 帳簿のページ、Google の連携（judge-assign スキル） |
 | claude.ai のアーティファクト | ボットの全体像のページ、大会概要（嵐新宿・晴れる屋3）のページ | Claude Code から更新（大会概要の正本は venues.json） |
 | Discord | 大会スレッド、チェックリスト、ボットの会話 | ボット、「Discord で返信」 |

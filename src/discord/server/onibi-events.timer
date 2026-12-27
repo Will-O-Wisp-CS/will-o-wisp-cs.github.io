@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily fetch of the onibi CS schedule for the Discord bot (00:07 JST)
+
+[Timer]
+OnCalendar=*-*-* 00:07:00 Asia/Tokyo
+Persistent=true
+
+[Install]
+WantedBy=timers.target

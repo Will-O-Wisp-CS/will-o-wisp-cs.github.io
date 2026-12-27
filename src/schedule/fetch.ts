@@ -2,7 +2,7 @@
  * dmp-ranking.com から当月1日以降の鬼火CSを取得し、events.json を更新する（Node 専用）。
  * あわせて大会の記録（events-archive.json）に足し、記録にない過去の月（2026年1月〜先月）は月ごとに取りに行く。
  * 内容が変わったときだけ書き出す。失敗したらファイルに触れず exit 1。
- * 実行: npm run fetch-schedule（GitHub Actions が毎日 0:00 JST に実行）
+ * 実行: npm run fetch-schedule（GitHub Actions が毎日 0:07 JST に実行。Discord のボットのサーバーも 0:07 に SCHEDULE_DIR=/var/lib/onibi で実行し、ボット用の写しを作る）
  */
 import { readFile, writeFile } from 'node:fs/promises';
 import { entrySearchUrl } from '../shared/entryLink.ts';
@@ -12,8 +12,10 @@ import { monthRange } from './csv.ts';
 import { parseSchedule } from './parse.ts';
 import { sameEvents, searchFromDate } from './schedule.ts';
 
-const OUTPUT = new URL('../shared/events.json', import.meta.url);
-const ARCHIVE = new URL('../shared/events-archive.json', import.meta.url);
+/** 書き出す先。SCHEDULE_DIR があればそこ（サーバーでボット用に取るとき）、なければ src/shared */
+const DIR = process.env.SCHEDULE_DIR ? new URL(`file://${process.env.SCHEDULE_DIR.replace(/\/?$/, '/')}`) : new URL('../shared/', import.meta.url);
+const OUTPUT = new URL('events.json', DIR);
+const ARCHIVE = new URL('events-archive.json', DIR);
 
 type ScheduleData = { updatedAt: string; events: ScheduleEvent[] };
 
